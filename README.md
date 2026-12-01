@@ -2,9 +2,9 @@
 
 # Monarch
 
-[![CI](https://github.com/vachan18/devpulse-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/ci.yml)
-[![Windows Build](https://github.com/vachan18/devpulse-ai/actions/workflows/build-windows.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/build-windows.yml)
-[![CodeQL](https://github.com/vachan18/devpulse-ai/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/codeql.yml)
+[![CI](https://github.com/vachan18/Monarch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vachan18/Monarch/actions/workflows/ci.yml)
+[![Windows Build](https://github.com/vachan18/Monarch/actions/workflows/build-windows.yml/badge.svg?branch=main)](https://github.com/vachan18/Monarch/actions/workflows/build-windows.yml)
+[![CodeQL](https://github.com/vachan18/Monarch/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/vachan18/Monarch/actions/workflows/codeql.yml)
 
 > Badges render only for signed-in collaborators while the repository is private.
 
@@ -27,7 +27,7 @@
 ## Repository structure
 
 ```text
-devpulse-ai/
+Monarch/
 ├── apps/
 │   └── desktop/                 # Tauri desktop application
 │       ├── src/                 # React + TypeScript frontend (dashboard + widget)
@@ -72,8 +72,8 @@ See the [Tauri prerequisites guide](https://v2.tauri.app/start/prerequisites/) f
 ## Installation
 
 ```powershell
-git clone https://github.com/vachan18/devpulse-ai.git
-cd devpulse-ai
+git clone https://github.com/vachan18/Monarch.git
+cd Monarch
 corepack enable
 pnpm install
 rustup toolchain install   # installs the toolchain from rust-toolchain.toml

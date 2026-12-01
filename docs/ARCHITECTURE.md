@@ -30,7 +30,7 @@ This document describes the **current** structure and marks planned components e
 ## Repository layout
 
 ```text
-devpulse-ai/
+Monarch/
 ├── apps/
 │   └── desktop/
 │       ├── src/                    # React + TypeScript UI (Vite, Tailwind CSS, Radix, Motion)
