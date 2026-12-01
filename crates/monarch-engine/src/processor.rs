@@ -6,8 +6,8 @@
 
 use std::time::Duration;
 
-use devpulse_events::{AgentEvent, SessionState, ValidationError};
-use devpulse_storage::{Database, StorageError};
+use monarch_events::{AgentEvent, SessionState, ValidationError};
+use monarch_storage::{Database, StorageError};
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
@@ -25,7 +25,7 @@ const SWEPT_STATES: [SessionState; 3] = [
     SessionState::Running,
 ];
 
-/// States DevPulse cannot vouch for after a restart, since events may have been missed while
+/// States Monarch cannot vouch for after a restart, since events may have been missed while
 /// it was not running.
 const LIVE_STATES: [SessionState; 4] = [
     SessionState::Detected,

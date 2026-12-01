@@ -1,4 +1,4 @@
-import { AGENT_KINDS, EVENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS, EVENT_KINDS } from "@monarch/event-schema";
 import { Activity, Search, X } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import type { ScreenProps } from "../app/AppShell";

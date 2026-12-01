@@ -1,4 +1,4 @@
-import { AGENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS } from "@monarch/event-schema";
 import {
   Bot,
   Clock,
@@ -210,7 +210,7 @@ function SessionDetail({
             {session.attention.reason}
           </p>
           <p className="mt-2 text-xs text-muted">
-            Respond in {AGENT_META[session.agent].label}. DevPulse never approves actions on your
+            Respond in {AGENT_META[session.agent].label}. Monarch never approves actions on your
             behalf.
           </p>
           <Button

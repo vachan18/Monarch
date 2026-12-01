@@ -1,10 +1,10 @@
 # Event Schema
 
-Every agent integration converts provider-specific activity into one normalized `AgentEvent`. The rest of DevPulse only handles this shape.
+Every agent integration converts provider-specific activity into one normalized `AgentEvent`. The rest of Monarch only handles this shape.
 
 | Language   | Definition                                                                      |
 | ---------- | ------------------------------------------------------------------------------- |
-| Rust       | [`crates/devpulse-events/src/lib.rs`](../crates/devpulse-events/src/lib.rs)     |
+| Rust       | [`crates/monarch-events/src/lib.rs`](../crates/monarch-events/src/lib.rs)       |
 | TypeScript | [`packages/event-schema/src/index.ts`](../packages/event-schema/src/index.ts)   |
 | Contract   | [`packages/event-schema/contract.json`](../packages/event-schema/contract.json) |
 
@@ -74,16 +74,16 @@ The event engine derives a lifecycle state for every `(agent, sessionId)`. State
 
 | State               | Meaning                                                               |
 | ------------------- | --------------------------------------------------------------------- |
-| `detected`          | DevPulse saw the session but not what it is doing (no start observed) |
+| `detected`          | Monarch saw the session but not what it is doing (no start observed)  |
 | `starting`          | The session started; no work yet                                      |
 | `running`           | The agent is working                                                  |
 | `waiting_for_input` | The agent is blocked until the user responds                          |
 | `completed`         | The agent finished its task (a session can start another task)        |
 | `failed`            | The agent reported an error                                           |
 | `interrupted`       | The session ended while the agent was working or waiting for the user |
-| `disconnected`      | DevPulse stopped hearing from a session that had not ended            |
+| `disconnected`      | Monarch stopped hearing from a session that had not ended             |
 
-Transitions (implemented and unit-tested in `crates/devpulse-engine/src/session.rs`):
+Transitions (implemented and unit-tested in `crates/monarch-engine/src/session.rs`):
 
 | Event                                    | New state                                                                             |
 | ---------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -118,7 +118,7 @@ Events carry metadata, not content. Adapters must not put prompts, file contents
 
 ## Changing the schema
 
-1. Update Rust, TypeScript, `contract.json` and fixtures **in the same PR**. The contract tests (`crates/devpulse-events/tests/contract.rs`, `packages/event-schema/src/index.test.ts`) fail if they disagree.
+1. Update Rust, TypeScript, `contract.json` and fixtures **in the same PR**. The contract tests (`crates/monarch-events/tests/contract.rs`, `packages/event-schema/src/index.test.ts`) fail if they disagree.
 2. Adding an enum value or an optional field is backward compatible for the backend, but older adapters cannot send it.
 3. Removing or renaming a field or value, or changing a type, requires bumping `schemaVersion` and a documented migration path.
 4. Storage keeps the wire names (`agent`, `kind`) as text. A renamed value needs a database migration.
@@ -130,7 +130,7 @@ Events carry metadata, not content. Adapters must not put prompts, file contents
 
 ## Local event service (HTTP and WebSocket)
 
-The desktop app runs the event engine on `127.0.0.1` (default port `47821`, falling back to a free port if it is taken; override with `DEVPULSE_PORT`). Adapters find the port and token in `event-service.json` in the DevPulse data directory:
+The desktop app runs the event engine on `127.0.0.1` (default port `47821`, falling back to a free port if it is taken; override with `MONARCH_PORT`). Adapters find the port and token in `event-service.json` in the Monarch data directory:
 
 ```json
 {
@@ -165,7 +165,7 @@ Errors have the shape `{"error":{"code":"…","message":"…"}}`. `GET /v1/healt
 
 ### `GET /v1/ws?since=<seq>`
 
-Authenticate with `Authorization: Bearer <token>`, or — for browsers, which cannot set headers on WebSockets — by offering the subprotocols `devpulse.v1` and `devpulse.token.<token>`; the server selects `devpulse.v1`. At most 16 clients.
+Authenticate with `Authorization: Bearer <token>`, or — for browsers, which cannot set headers on WebSockets — by offering the subprotocols `monarch.v1` and `monarch.token.<token>`; the server selects `monarch.v1`. At most 16 clients.
 
 Server → client messages (JSON text frames):
 

@@ -863,66 +863,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "devpulse-desktop"
-version = "0.1.0"
-dependencies = [
- "devpulse-engine",
- "devpulse-storage",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-single-instance",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "devpulse-engine"
-version = "0.1.0"
-dependencies = [
- "axum",
- "devpulse-events",
- "devpulse-storage",
- "futures-util",
- "getrandom 0.3.4",
- "http-body-util",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "devpulse-events"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "devpulse-storage"
-version = "0.1.0"
-dependencies = [
- "devpulse-events",
- "serde",
- "sqlx",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2430,6 +2370,67 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "monarch-desktop"
+version = "0.1.0"
+dependencies = [
+ "monarch-engine",
+ "monarch-storage",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "monarch-engine"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "getrandom 0.3.4",
+ "http-body-util",
+ "monarch-events",
+ "monarch-storage",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "monarch-events"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "monarch-storage"
+version = "0.1.0"
+dependencies = [
+ "monarch-events",
+ "serde",
+ "sqlx",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

@@ -7,7 +7,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use devpulse_storage::{Database, StorageError};
+use monarch_storage::{Database, StorageError};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 

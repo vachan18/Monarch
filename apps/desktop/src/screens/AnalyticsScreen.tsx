@@ -1,4 +1,4 @@
-import { AGENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS } from "@monarch/event-schema";
 import { ChartColumn, CheckCircle2, Clock, Layers, Timer } from "lucide-react";
 import { useState } from "react";
 import type { ScreenProps } from "../app/AppShell";

@@ -1,4 +1,4 @@
-import type { AgentKind, EventKind } from "@devpulse/event-schema";
+import type { AgentKind, EventKind } from "@monarch/event-schema";
 
 export type { AgentKind, EventKind };
 
@@ -15,7 +15,7 @@ export type ConnectionStatus = "connected" | "disconnected" | "not_configured";
 export interface AgentConnection {
   agent: AgentKind;
   status: ConnectionStatus;
-  /** How DevPulse receives events, e.g. "Lifecycle hooks". */
+  /** How Monarch receives events, e.g. "Lifecycle hooks". */
   integration: string;
   lastSeenMs?: number;
 }

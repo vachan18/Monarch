@@ -23,10 +23,10 @@ export interface WidgetModel {
 
 export function deriveWidgetModel(state: DataState): WidgetModel {
   if (state.status === "loading") {
-    return { mode: "loading", headline: "DevPulse AI", detail: "Connecting…", sessions: [] };
+    return { mode: "loading", headline: "Monarch", detail: "Connecting…", sessions: [] };
   }
   if (state.status === "error") {
-    return { mode: "error", headline: "DevPulse AI", detail: state.message, sessions: [] };
+    return { mode: "error", headline: "Monarch", detail: state.message, sessions: [] };
   }
 
   const { snapshot, link } = state;

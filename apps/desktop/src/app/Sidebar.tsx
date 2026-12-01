@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import monarchMark from "../assets/monarch-mark.png";
 import { AgentIcon } from "../components/AgentBadge";
 import { Tooltip } from "../components/ui/tooltip";
 import { AGENT_META } from "../domain/agents";
@@ -17,12 +17,11 @@ export function Sidebar({ current, onNavigate, counts, agents }: SidebarProps) {
   return (
     <aside className="flex w-16 shrink-0 flex-col border-r border-line bg-surface/40 lg:w-60">
       <div className="flex h-14 items-center gap-2.5 px-4">
-        <span className="grid size-8 place-items-center rounded-lg bg-accent/15 text-accent-strong ring-1 ring-accent/25 ring-inset">
-          <Activity aria-hidden="true" className="size-4" />
+        {/* Brand navy (#010A33) is fixed so the logo reads the same in every theme. */}
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#010a33] ring-1 ring-white/10 ring-inset">
+          <img src={monarchMark} alt="" aria-hidden="true" className="h-auto w-5" />
         </span>
-        <span className="hidden text-sm font-semibold tracking-tight lg:block">
-          DevPulse <span className="text-muted">AI</span>
-        </span>
+        <span className="hidden text-sm font-semibold tracking-tight lg:block">Monarch</span>
       </div>
 
       <nav aria-label="Main" className="flex-1 px-2 py-3 lg:px-3">

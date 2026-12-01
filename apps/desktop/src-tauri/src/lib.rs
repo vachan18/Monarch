@@ -10,8 +10,8 @@ use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use devpulse_engine::{EngineConfig, EngineError, EventEngine, TokenError, service_file};
-use devpulse_storage::{Database, StorageError};
+use monarch_engine::{EngineConfig, EngineError, EventEngine, TokenError, service_file};
+use monarch_storage::{Database, StorageError};
 use tauri::async_runtime::JoinHandle;
 use tauri::{App, AppHandle, Manager, RunEvent};
 use tracing_subscriber::EnvFilter;
@@ -19,7 +19,7 @@ use tracing_subscriber::EnvFilter;
 use crate::config::{AppConfig, ConfigError};
 use crate::settings::SettingsStore;
 
-/// Passed by the Windows startup entry so DevPulse starts in the tray without opening the
+/// Passed by the Windows startup entry so Monarch starts in the tray without opening the
 /// dashboard. Registered through `tauri-plugin-autostart`.
 const AUTOSTART_ARG: &str = "--autostart";
 
@@ -29,6 +29,11 @@ enum StartupError {
     AppDataDir(#[source] tauri::Error),
     #[error(transparent)]
     Config(#[from] ConfigError),
+    /// Fatal so that a failed move never leaves the old data behind an empty new database.
+    #[error(
+        "could not move data from the previous app name (DevPulse AI); close any running copy and start again: {0}"
+    )]
+    LegacyData(#[source] std::io::Error),
     #[error("could not create the data directory {}: {source}", path.display())]
     CreateDataDir {
         path: PathBuf,
@@ -95,10 +100,10 @@ pub fn run() {
             })
         })
         .build(tauri::generate_context!())
-        .expect("error while starting DevPulse AI");
+        .expect("error while starting Monarch");
 
     app.run(|handle, event| match event {
-        // The last window closing must not stop the app: DevPulse keeps monitoring from the
+        // The last window closing must not stop the app: Monarch keeps monitoring from the
         // tray. Explicit exits (`app.exit`, tray "Exit") carry a code and are allowed.
         RunEvent::ExitRequested {
             code: None, api, ..
@@ -149,8 +154,12 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         .path()
         .app_data_dir()
         .map_err(StartupError::AppDataDir)?;
-    let config = AppConfig::from_env(default_data_dir)?;
+    let config = AppConfig::from_env(default_data_dir.clone())?;
     init_logging(&config.log_filter);
+
+    config
+        .migrate_legacy_data(&default_data_dir)
+        .map_err(StartupError::LegacyData)?;
 
     std::fs::create_dir_all(&config.data_dir).map_err(|source| StartupError::CreateDataDir {
         path: config.data_dir.clone(),
@@ -227,12 +236,9 @@ mod tests {
 
     #[test]
     fn detects_the_autostart_argument() {
-        assert!(launched_by_autostart(["devpulse.exe", AUTOSTART_ARG]));
-        assert!(!launched_by_autostart(["devpulse.exe"]));
-        assert!(!launched_by_autostart([
-            "devpulse.exe",
-            "--autostart=false"
-        ]));
+        assert!(launched_by_autostart(["monarch.exe", AUTOSTART_ARG]));
+        assert!(!launched_by_autostart(["monarch.exe"]));
+        assert!(!launched_by_autostart(["monarch.exe", "--autostart=false"]));
         assert!(!launched_by_autostart(std::iter::empty::<&str>()));
     }
 }

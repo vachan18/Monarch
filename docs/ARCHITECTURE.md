@@ -1,6 +1,6 @@
 # Architecture
 
-DevPulse AI is a local-first Windows desktop app that collects activity from AI coding agents, normalizes it into one event model, stores it in a local SQLite database and presents it in the desktop UI.
+Monarch is a local-first Windows desktop app that collects activity from AI coding agents, normalizes it into one event model, stores it in a local SQLite database and presents it in the desktop UI.
 
 This document describes the **current** structure and marks planned components explicitly. Nothing marked _planned_ exists in the code yet.
 
@@ -9,16 +9,16 @@ This document describes the **current** structure and marks planned components e
 ```text
  Claude Code ──(hooks)───────┐
  Antigravity ──(hooks)───────┤  planned: adapters translate provider payloads
- VS Code ext ──(Extension API)┘  into the normalized AgentEvent (devpulse-events)
+ VS Code ext ──(Extension API)┘  into the normalized AgentEvent (monarch-events)
                               │
                               ▼  POST /v1/events — 127.0.0.1 only, bearer token, 16 KiB limit
                   ┌──────────────────────────────┐
                   │  Desktop backend (Rust)      │  apps/desktop/src-tauri
                   │  ├─ config (env vars)        │
-                  │  ├─ devpulse-engine          │  validate → normalize → queue → processor
+                  │  ├─ monarch-engine          │  validate → normalize → queue → processor
                   │  │   ├─ session state machine│                              │
                   │  │   └─ event bus ◄──────────┼──────────────────────────────┤
-                  │  └─ devpulse-storage ────────┼──► SQLite (WAL) in the app data directory
+                  │  └─ monarch-storage ────────┼──► SQLite (WAL) in the app data directory
                   └───────┬──────────────┬───────┘
      Tauri IPC (settings) │              │ GET /v1/ws — snapshot + live updates, replay on reconnect
                           ▼              ▼
@@ -55,9 +55,9 @@ devpulse-ai/
 │           ├── src/config.rs       #   environment configuration
 │           └── capabilities/       #   per-window permissions (least privilege)
 ├── crates/
-│   ├── devpulse-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
-│   ├── devpulse-events/            # Normalized event model + validation (Rust)
-│   └── devpulse-storage/           # SQLite access + embedded migrations
+│   ├── monarch-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
+│   ├── monarch-events/            # Normalized event model + validation (Rust)
+│   └── monarch-storage/           # SQLite access + embedded migrations
 │       └── migrations/             #   append-only SQL migrations
 ├── packages/
 │   └── event-schema/               # Normalized event model (TypeScript)
@@ -70,7 +70,7 @@ devpulse-ai/
 
 ### Dependency rules
 
-- `devpulse-events`, `devpulse-storage` and `devpulse-engine` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
+- `monarch-events`, `monarch-storage` and `monarch-engine` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
 - Only `apps/desktop/src-tauri` depends on Tauri. It wires crates together; it holds no business logic.
 - Agent integrations depend on the event schema, never on each other.
 - The UI talks to the backend only through Tauri commands/events allowed by `capabilities/`.
@@ -81,9 +81,9 @@ devpulse-ai/
 
 Startup sequence (`lib.rs`):
 
-1. Resolve the per-user app data directory (`%APPDATA%\com.devpulseai.desktop`).
+1. Resolve the per-user app data directory (`%APPDATA%\com.monarch.desktop`).
 2. Read configuration from environment variables (`config.rs`, documented in `.env.example`).
-3. Initialize logging (`tracing`, filter from `DEVPULSE_LOG`).
+3. Initialize logging (`tracing`, filter from `MONARCH_LOG`).
 4. Create the data directory and open the database. Pending migrations are applied.
 5. Register the `Database` handle as Tauri managed state.
 6. Load desktop settings and start the debounced settings writer.
@@ -101,11 +101,11 @@ Plugins: `tauri-plugin-single-instance` (registered first) forwards a second lau
 
 **Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the event engine is stopped (WebSocket clients closed, in-flight requests and queued events finished), the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
 
-### Event model (`crates/devpulse-events`, `packages/event-schema`)
+### Event model (`crates/monarch-events`, `packages/event-schema`)
 
 One provider-independent `AgentEvent` shape, defined in Rust and TypeScript. See [EVENT_SCHEMA.md](EVENT_SCHEMA.md).
 
-### Event engine (`crates/devpulse-engine`)
+### Event engine (`crates/monarch-engine`)
 
 Receives events from local adapters, maintains sessions and projects, persists everything and broadcasts updates. Independent of any AI provider and of Tauri. Protocol details: [EVENT_SCHEMA.md](EVENT_SCHEMA.md#local-event-service-http-and-websocket).
 
@@ -116,7 +116,7 @@ Receives events from local adapters, maintains sessions and projects, persists e
 - **WebSocket**: each client subscribes before reading a snapshot from SQLite, then streams live updates, skipping any already in the snapshot. Reconnecting clients pass `since=<seq>` and receive exactly the missed events (up to 500), otherwise a reset snapshot. At most 16 clients; slow readers are disconnected after 5 s.
 - **Recovery**: on start, sessions left `detected`/`starting`/`running`/`waiting_for_input` by the previous run become `disconnected`.
 
-### Storage (`crates/devpulse-storage`)
+### Storage (`crates/monarch-storage`)
 
 - SQLite via `sqlx` (bundled SQLite, async on Tokio). WAL journal, `synchronous=NORMAL`, foreign keys on, 5 s busy timeout, pool of 4 connections.
 - Migrations in `migrations/` are embedded at compile time and applied on open. They are append-only: sqlx checksums applied migrations and refuses to start if one was edited.
@@ -152,7 +152,7 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 ### AD-3: One normalized event schema, mirrored in Rust and TypeScript
 
-**Decision:** Rust (`devpulse-events`) and TypeScript (`@devpulse/event-schema`) define the same `AgentEvent`. Instead of code generation, both are tested against `contract.json` and shared JSON fixtures.
+**Decision:** Rust (`monarch-events`) and TypeScript (`@monarch/event-schema`) define the same `AgentEvent`. Instead of code generation, both are tested against `contract.json` and shared JSON fixtures.
 **Why:** Code generation adds build tooling for a small, slow-changing schema. The contract tests catch drift in CI just as reliably.
 **Revisit when:** The schema grows beyond a handful of types.
 
@@ -163,7 +163,7 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 ### AD-5: Configuration from environment variables, not `.env` files
 
-**Decision:** The desktop backend reads `DEVPULSE_*` variables from the process environment. No `.env` loading at runtime.
+**Decision:** The desktop backend reads `MONARCH_*` variables from the process environment. No `.env` loading at runtime.
 **Why:** A desktop app is not started from the repository directory, so a `.env` file would be ignored or picked up by accident. User settings belong in the app's settings UI (planned). Environment variables are for development and diagnostics only.
 
 ### AD-6: Validation lives with the schema
@@ -174,7 +174,7 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 ### AD-7: Windows created in Rust; desktop settings as one JSON document
 
 **Decision:** The dashboard and widget are built in `windows.rs`, not in `tauri.conf.json`. Desktop preferences are a single `serde(default)` JSON document in `app_settings`, written by a debounced background task and flushed on exit. The OS registry, not the settings table, is the source of truth for launch on startup.
-**Why:** The widget must be positioned in physical pixels before it becomes visible (no flash, correct on mixed-DPI setups). One tolerant document lets fields be added without migrations, and debouncing turns a drag (many `Moved` events per second) into a single write. The user can disable startup entries in Task Manager, so DevPulse reads the real state.
+**Why:** The widget must be positioned in physical pixels before it becomes visible (no flash, correct on mixed-DPI setups). One tolerant document lets fields be added without migrations, and debouncing turns a drag (many `Moved` events per second) into a single write. The user can disable startup entries in Task Manager, so Monarch reads the real state.
 
 ### AD-8: App commands are access-controlled per window
 

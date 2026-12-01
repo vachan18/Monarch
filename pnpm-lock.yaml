@@ -32,15 +32,15 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@devpulse/event-schema':
-        specifier: workspace:*
-        version: link:../../packages/event-schema
       '@fontsource-variable/inter':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
+      '@monarch/event-schema':
+        specifier: workspace:*
+        version: link:../../packages/event-schema
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0

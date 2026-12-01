@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::actions::{self, ActionError, SettingsView};
 use crate::windows;
 
-const TRAY_ID: &str = "devpulse";
+const TRAY_ID: &str = "monarch";
 const OPEN_DASHBOARD: &str = "open-dashboard";
 const TOGGLE_WIDGET: &str = "toggle-widget";
 const TOGGLE_ALWAYS_ON_TOP: &str = "toggle-always-on-top";
@@ -46,7 +46,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>, view: &SettingsView) -> tauri::Res
         )?,
     };
     let open = MenuItem::with_id(app, OPEN_DASHBOARD, "Open dashboard", true, None::<&str>)?;
-    let exit = MenuItem::with_id(app, EXIT, "Exit DevPulse AI", true, None::<&str>)?;
+    let exit = MenuItem::with_id(app, EXIT, "Exit Monarch", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -62,7 +62,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>, view: &SettingsView) -> tauri::Res
     )?;
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("DevPulse AI")
+        .tooltip("Monarch")
         .menu(&menu)
         // Left click opens the dashboard; right click opens the menu.
         .show_menu_on_left_click(false)

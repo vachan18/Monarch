@@ -1,5 +1,5 @@
 /*
- * DevPulse design tokens (dark-first). Shared by the dashboard and widget entry points.
+ * Monarch design tokens (dark-first). Shared by the dashboard and widget entry points.
  * Fonts are bundled through Fontsource (imported in each entry) because the Tauri CSP
  * only allows same-origin resources.
  */

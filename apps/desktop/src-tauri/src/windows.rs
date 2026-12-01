@@ -24,7 +24,7 @@ const WIDGET_SCREEN_MARGIN: f64 = 16.0;
 
 pub fn create_dashboard<R: Runtime>(app: &AppHandle<R>, visible: bool) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, DASHBOARD, WebviewUrl::App("index.html".into()))
-        .title("DevPulse AI")
+        .title("Monarch")
         .inner_size(1100.0, 720.0)
         .min_inner_size(800.0, 500.0)
         .center()
@@ -40,7 +40,7 @@ pub fn create_widget<R: Runtime>(
     // Built hidden, positioned in physical pixels, then shown: no flash at a default position,
     // and the saved position is exact even on monitors with different scale factors.
     let window = WebviewWindowBuilder::new(app, WIDGET, WebviewUrl::App("widget.html".into()))
-        .title("DevPulse AI widget")
+        .title("Monarch widget")
         .inner_size(WIDGET_WIDTH, widget_height(settings.widget_expanded))
         .decorations(false)
         .transparent(true)

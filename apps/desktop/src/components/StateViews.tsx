@@ -57,7 +57,7 @@ export function DisconnectedBanner({ onRetry }: { onRetry?: () => void }) {
     >
       <WifiOff aria-hidden="true" className="size-4 shrink-0 text-red-300" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-fg">Disconnected from the DevPulse event service</p>
+        <p className="text-sm font-medium text-fg">Disconnected from the Monarch event service</p>
         <p className="text-xs text-muted">
           Showing the last known activity. New events will appear when the connection returns.
         </p>

@@ -5,8 +5,8 @@
 //! empty optional fields become absent, timestamps from a skewed clock are bounded, and the
 //! workspace path is mapped to a stable project key.
 
-use devpulse_events::{AgentEvent, AgentKind, EventKind, Outcome};
-use devpulse_storage::NewEvent;
+use monarch_events::{AgentEvent, AgentKind, EventKind, Outcome};
+use monarch_storage::NewEvent;
 
 /// Events stamped further in the future than this are treated as "now". A far-future
 /// timestamp would otherwise make every later event look stale and freeze the session state.
@@ -141,7 +141,7 @@ fn non_blank(value: Option<String>) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use devpulse_events::SCHEMA_VERSION;
+    use monarch_events::SCHEMA_VERSION;
 
     use super::*;
 

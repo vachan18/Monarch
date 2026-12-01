@@ -1,4 +1,4 @@
-import { AGENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS } from "@monarch/event-schema";
 import { useId, useState, type KeyboardEvent } from "react";
 import { AGENT_META } from "../../domain/agents";
 import { totalMinutes } from "../../domain/selectors";

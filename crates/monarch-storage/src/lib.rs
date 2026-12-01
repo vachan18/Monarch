@@ -1,4 +1,4 @@
-//! SQLite persistence for DevPulse.
+//! SQLite persistence for Monarch.
 //!
 //! Opening a [`Database`] applies all pending migrations from `migrations/`, which are embedded
 //! into the binary at compile time. Queries are added alongside the features that need them.
@@ -17,7 +17,7 @@ use thiserror::Error;
 
 static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
-/// File-backed pools are small: DevPulse is a single-user desktop app and SQLite serializes
+/// File-backed pools are small: Monarch is a single-user desktop app and SQLite serializes
 /// writes anyway. WAL mode lets readers proceed while one writer is active.
 const MAX_FILE_CONNECTIONS: u32 = 4;
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
@@ -31,12 +31,12 @@ pub enum StorageError {
     #[error("database query failed: {0}")]
     Query(#[from] sqlx::Error),
     /// A stored value cannot be read back, for example an unknown enum wire name written by a
-    /// newer DevPulse version.
+    /// newer Monarch version.
     #[error("stored data is not readable: {0}")]
     Corrupt(String),
 }
 
-/// Handle to the DevPulse database. Cheap to clone; clones share one connection pool.
+/// Handle to the Monarch database. Cheap to clone; clones share one connection pool.
 #[derive(Debug, Clone)]
 pub struct Database {
     pool: SqlitePool,
@@ -250,7 +250,7 @@ mod tests {
     #[tokio::test]
     async fn file_database_persists_and_reopens() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let path = dir.path().join("devpulse.db");
+        let path = dir.path().join("monarch.db");
 
         let db = Database::open(&path).await.expect("first open");
         insert_session(&db, "s1").await;
@@ -280,7 +280,7 @@ mod tests {
     #[tokio::test]
     async fn event_engine_migration_preserves_version_1_data() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let path = dir.path().join("devpulse.db");
+        let path = dir.path().join("monarch.db");
 
         // Build a database as the previous release left it: only the earlier migrations.
         let old_migrations = dir.path().join("old-migrations");
@@ -344,8 +344,8 @@ mod tests {
         assert_eq!(
             states,
             [
-                ("done", devpulse_events::SessionState::Completed),
-                ("live", devpulse_events::SessionState::Disconnected)
+                ("done", monarch_events::SessionState::Completed),
+                ("live", monarch_events::SessionState::Disconnected)
             ]
         );
         assert_eq!(db.events_after(0, 10).await.expect("events").len(), 3);

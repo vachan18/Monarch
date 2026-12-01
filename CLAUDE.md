@@ -1,4 +1,4 @@
-# CLAUDE.md — DevPulse AI
+# CLAUDE.md — Monarch
 
 ## 1. Role and Engineering Mindset
 
@@ -14,7 +14,7 @@ Understand → Analyze → Plan → Implement → Test → Fix → Verify → De
 
 ## 2. Project Context
 
-DevPulse AI is a local-first Windows desktop application that monitors AI coding agents and provides real-time activity updates through a floating widget, system tray, notifications, sound, voice and AI summaries.
+Monarch is a local-first Windows desktop application that monitors AI coding agents and provides real-time activity updates through a floating widget, system tray, notifications, sound, voice and AI summaries.
 
 **Initial integrations:**
 
@@ -171,7 +171,7 @@ Clearly report tests that are blocked or unavailable.
 
 ## 8. Performance and Token Efficiency
 
-DevPulse must remain lightweight while running in the background.
+Monarch must remain lightweight while running in the background.
 
 Prioritize:
 
@@ -309,7 +309,7 @@ I will review and merge PRs myself unless I specifically tell you to merge one.
 
 ## 11. Phase Management and Documentation
 
-Follow the defined DevPulse development phases.
+Follow the defined Monarch development phases.
 
 Do not implement future-phase features prematurely.
 
@@ -376,6 +376,6 @@ Never claim successful execution without verification.
 
 ## FINAL ENGINEERING DIRECTIVE
 
-Build DevPulse AI as an experienced engineer would: understand the problem, inspect the code, make sound decisions, implement cleanly, test thoroughly, fix discovered bugs and verify everything before delivery.
+Build Monarch as an experienced engineer would: understand the problem, inspect the code, make sound decisions, implement cleanly, test thoroughly, fix discovered bugs and verify everything before delivery.
 
 **Do not prioritize writing more code. Prioritize delivering correct, secure and maintainable software.**

@@ -1,4 +1,4 @@
-# Contributing to DevPulse AI
+# Contributing to Monarch
 
 ## Workflow
 

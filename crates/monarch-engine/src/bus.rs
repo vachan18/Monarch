@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use devpulse_storage::{ProjectRecord, SessionRecord, StoredEvent};
+use monarch_storage::{ProjectRecord, SessionRecord, StoredEvent};
 use serde::Serialize;
 use tokio::sync::broadcast;
 

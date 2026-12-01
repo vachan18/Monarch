@@ -2,7 +2,7 @@ name: CodeQL
 
 # Code scanning is free for public repositories. For PRIVATE repositories it requires
 # GitHub Advanced Security / GitHub Code Security (paid). The job therefore runs only when the
-# repository is public, or when the repository variable DEVPULSE_ENABLE_CODEQL=true is set
+# repository is public, or when the repository variable MONARCH_ENABLE_CODEQL=true is set
 # after Code Security has been enabled. Otherwise it is skipped (not failed).
 
 on:
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   analyze:
     name: CodeQL (${{ matrix.language }})
-    if: ${{ !github.event.repository.private || vars.DEVPULSE_ENABLE_CODEQL == 'true' }}
+    if: ${{ !github.event.repository.private || vars.MONARCH_ENABLE_CODEQL == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

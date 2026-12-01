@@ -1,6 +1,6 @@
 import type { Snapshot } from "../domain/types";
 
-/** Whether the link between the UI and the local DevPulse event service is up. */
+/** Whether the link between the UI and the local Monarch event service is up. */
 export type LinkStatus = "online" | "offline";
 
 export interface SourceResult {

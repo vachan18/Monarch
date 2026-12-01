@@ -3,7 +3,7 @@
 //! Writes go through [`WriteTx`], a `BEGIN IMMEDIATE` transaction, so one event's session,
 //! project and event rows are stored atomically. Reads are plain queries on [`Database`].
 
-use devpulse_events::{AgentKind, EventKind, Outcome, SessionState};
+use monarch_events::{AgentKind, EventKind, Outcome, SessionState};
 use serde::Serialize;
 use sqlx::sqlite::SqliteRow;
 use sqlx::{Row, Sqlite, Transaction};
@@ -41,7 +41,7 @@ pub struct SessionRecord {
     pub ended_at_ms: Option<i64>,
 }
 
-/// An event to store. `received_at_ms` is when DevPulse accepted it.
+/// An event to store. `received_at_ms` is when Monarch accepted it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewEvent {
     pub agent: AgentKind,

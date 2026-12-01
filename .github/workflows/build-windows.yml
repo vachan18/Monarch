@@ -3,7 +3,7 @@ name: Windows Build
 # Staged approach:
 #   Stage 1 (default): build the frontend and the release desktop executable, validate it, upload it.
 #   Stage 2 (installers): also produce NSIS/MSI installers. Enable by setting the repository
-#   variable DEVPULSE_BUILD_INSTALLERS=true (Settings > Secrets and variables > Actions > Variables),
+#   variable MONARCH_BUILD_INSTALLERS=true (Settings > Secrets and variables > Actions > Variables),
 #   or by ticking "Build installers" when running the workflow manually.
 # No code signing or release publishing happens here; that belongs in a future release workflow.
 
@@ -49,7 +49,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  BUILD_INSTALLERS: ${{ inputs.installers == true || vars.DEVPULSE_BUILD_INSTALLERS == 'true' }}
+  BUILD_INSTALLERS: ${{ inputs.installers == true || vars.MONARCH_BUILD_INSTALLERS == 'true' }}
 
 jobs:
   windows:
@@ -100,7 +100,7 @@ jobs:
 
       - name: Validate Windows executable
         run: |
-          $exe = Join-Path $env:GITHUB_WORKSPACE "target/release/devpulse-desktop.exe"
+          $exe = Join-Path $env:GITHUB_WORKSPACE "target/release/monarch-desktop.exe"
           if (-not (Test-Path $exe)) {
             Write-Output "::error title=Missing executable::Expected $exe after tauri build."
             Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "target/release") -Filter *.exe | Format-Table Name, Length
@@ -113,7 +113,7 @@ jobs:
           }
           $sizeMb = [math]::Round((Get-Item $exe).Length / 1MB, 2)
           Write-Output "Executable OK: $exe ($sizeMb MB)"
-          "### Windows build`n- Executable: ``devpulse-desktop.exe`` ($sizeMb MB)`n- Installers: $env:BUILD_INSTALLERS" >> $env:GITHUB_STEP_SUMMARY
+          "### Windows build`n- Executable: ``monarch-desktop.exe`` ($sizeMb MB)`n- Installers: $env:BUILD_INSTALLERS" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Validate installers
         if: env.BUILD_INSTALLERS == 'true'
@@ -129,8 +129,8 @@ jobs:
       - name: Upload executable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: devpulse-desktop-windows-x64
-          path: target/release/devpulse-desktop.exe
+          name: monarch-desktop-windows-x64
+          path: target/release/monarch-desktop.exe
           if-no-files-found: error
           retention-days: 14
 
@@ -138,7 +138,7 @@ jobs:
         if: env.BUILD_INSTALLERS == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: devpulse-desktop-windows-installers
+          name: monarch-desktop-windows-installers
           path: |
             target/release/bundle/msi/*.msi
             target/release/bundle/nsis/*-setup.exe
