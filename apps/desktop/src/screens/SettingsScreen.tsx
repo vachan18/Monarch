@@ -1,4 +1,4 @@
-import { AGENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS } from "@monarch/event-schema";
 import type { ReactNode } from "react";
 import { useId } from "react";
 import { usePreferences, type Preferences } from "../app/preferences";
@@ -37,7 +37,7 @@ const DESKTOP_SETTINGS: { key: SettingKey; label: string; description: string }[
   {
     key: "launchOnStartup",
     label: "Launch on Windows startup",
-    description: "Start DevPulse in the system tray when you sign in.",
+    description: "Start Monarch in the system tray when you sign in.",
   },
 ];
 
@@ -51,7 +51,7 @@ export function SettingsScreen({ desktop, onDesktopChange }: SettingsScreenProps
     <>
       <PageHeader
         title="Settings"
-        description="Closing the dashboard keeps DevPulse running in the system tray."
+        description="Closing the dashboard keeps Monarch running in the system tray."
       />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <div className="flex flex-col gap-4">
@@ -102,7 +102,7 @@ export function DesktopSettingsBody({
       return <p className="text-sm text-muted">Loading settings…</p>;
     case "unavailable":
       return (
-        <p className="text-sm text-muted">Settings are available in the DevPulse desktop app.</p>
+        <p className="text-sm text-muted">Settings are available in the Monarch desktop app.</p>
       );
     case "error":
       return (
@@ -268,7 +268,7 @@ function IntegrationsCard() {
         <div>
           <CardTitle>Integrations</CardTitle>
           <CardDescription>
-            DevPulse adds to existing hook settings and never replaces them
+            Monarch adds to existing hook settings and never replaces them
           </CardDescription>
         </div>
       </CardHeader>

@@ -45,7 +45,7 @@ export function createMockSource(
       await delay(latencyMs, signal);
       switch (scenario) {
         case "error":
-          throw new Error("The local DevPulse event service did not respond.");
+          throw new Error("The local Monarch event service did not respond.");
         case "empty":
           return { snapshot: createEmptySnapshot(), link: "online" };
         case "disconnected": {

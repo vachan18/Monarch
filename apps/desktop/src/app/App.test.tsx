@@ -91,7 +91,7 @@ describe("dashboard app", () => {
 
   it.each<[PreviewScenario, string]>([
     ["empty", "No active sessions"],
-    ["disconnected", "Disconnected from the DevPulse event service"],
+    ["disconnected", "Disconnected from the Monarch event service"],
     ["error", "Couldn’t load activity"],
   ])("renders the %s state", async (scenario, text) => {
     renderApp(scenario);
@@ -107,7 +107,7 @@ describe("dashboard app", () => {
     renderApp("error", "settings");
     await heading("Settings");
     // Outside the desktop runtime the backend-backed switches are unavailable.
-    expect(screen.getByText("Settings are available in the DevPulse desktop app.")).toBeTruthy();
+    expect(screen.getByText("Settings are available in the Monarch desktop app.")).toBeTruthy();
     expect(screen.getByText("Alerts, sound & voice")).toBeTruthy();
   });
 

@@ -59,7 +59,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
 
   useEffect(() => {
     const item = NAV_ITEMS.find((nav) => nav.id === route.screen);
-    document.title = item ? `${item.label} · DevPulse AI` : "DevPulse AI";
+    document.title = item ? `${item.label} · Monarch` : "Monarch";
   }, [route.screen]);
 
   const snapshot = state.status === "ready" ? state.snapshot : null;

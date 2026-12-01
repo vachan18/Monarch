@@ -2,7 +2,7 @@ name: Dependency Review
 
 # Dependency review is free for public repositories. For PRIVATE repositories it requires
 # GitHub Advanced Security / GitHub Code Security (paid). The job runs only when the repository
-# is public, or when the repository variable DEVPULSE_ENABLE_DEPENDENCY_REVIEW=true is set.
+# is public, or when the repository variable MONARCH_ENABLE_DEPENDENCY_REVIEW=true is set.
 # Until then, vulnerable dependencies are still caught by the `pnpm audit` and `cargo audit`
 # steps in ci.yml, and by Dependabot alerts.
 
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   dependency-review:
     name: Dependency review
-    if: ${{ !github.event.repository.private || vars.DEVPULSE_ENABLE_DEPENDENCY_REVIEW == 'true' }}
+    if: ${{ !github.event.repository.private || vars.MONARCH_ENABLE_DEPENDENCY_REVIEW == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

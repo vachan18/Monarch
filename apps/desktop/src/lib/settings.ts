@@ -48,7 +48,7 @@ export function createSettingsClient(
   };
 }
 
-/** True inside the DevPulse desktop app; false in a plain browser (e.g. `pnpm dev`). */
+/** True inside the Monarch desktop app; false in a plain browser (e.g. `pnpm dev`). */
 export function isDesktopRuntime(): boolean {
   return isTauri();
 }

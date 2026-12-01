@@ -1,4 +1,4 @@
-//! DevPulse event engine: receives normalized agent events on a local, authenticated HTTP
+//! Monarch event engine: receives normalized agent events on a local, authenticated HTTP
 //! endpoint, tracks sessions and projects, stores everything in SQLite and broadcasts updates
 //! to the UI over WebSocket.
 //!
@@ -10,7 +10,7 @@
 //! ```
 //!
 //! The engine knows nothing about specific coding agents: adapters translate provider signals
-//! into [`devpulse_events::AgentEvent`] before submitting them. Nothing here depends on Tauri.
+//! into [`monarch_events::AgentEvent`] before submitting them. Nothing here depends on Tauri.
 //!
 //! Consumers that do slow work (for example AI summaries) subscribe to the [`EventBus`]; the
 //! bus is bounded and never makes ingestion wait for a subscriber.
@@ -28,7 +28,7 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use devpulse_storage::{Database, StorageError};
+use monarch_storage::{Database, StorageError};
 use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;

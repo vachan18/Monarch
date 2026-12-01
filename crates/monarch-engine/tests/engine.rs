@@ -2,12 +2,10 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use devpulse_engine::{
-    AuthToken, EngineConfig, EventEngine, WS_PROTOCOL, WS_TOKEN_PROTOCOL_PREFIX,
-};
-use devpulse_events::SessionState;
-use devpulse_storage::Database;
 use futures_util::StreamExt;
+use monarch_engine::{AuthToken, EngineConfig, EventEngine, WS_PROTOCOL, WS_TOKEN_PROTOCOL_PREFIX};
+use monarch_events::SessionState;
+use monarch_storage::Database;
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
@@ -493,7 +491,7 @@ async fn rejects_oversized_payloads() {
 async fn tracks_session_states_and_projects() {
     let mut h = Harness::start(test_config()).await;
     let mut start = event("e1", "s1", "session_started");
-    start["workspace"] = json!("C:\\Work\\DevPulse\\");
+    start["workspace"] = json!("C:\\Work\\Monarch\\");
     h.post_ok(&start).await;
     assert_eq!(h.session_state("s1").await, SessionState::Starting);
 
@@ -516,12 +514,12 @@ async fn tracks_session_states_and_projects() {
 
     // A second session in the same project, spelled differently.
     let mut other = event("e7", "s2", "activity_started");
-    other["workspace"] = json!("c:/work/devpulse");
+    other["workspace"] = json!("c:/work/monarch");
     h.post_ok(&other).await;
 
     let projects = h.db.recent_projects(10).await.expect("projects");
     assert_eq!(projects.len(), 1);
-    assert_eq!(projects[0].name, "DevPulse");
+    assert_eq!(projects[0].name, "Monarch");
     let sessions = h.db.recent_sessions(10).await.expect("sessions");
     assert!(
         sessions
@@ -530,7 +528,7 @@ async fn tracks_session_states_and_projects() {
     );
 
     let stored = h.db.events_after(0, 10).await.expect("events");
-    assert_eq!(stored[3].outcome, Some(devpulse_events::Outcome::Failure));
+    assert_eq!(stored[3].outcome, Some(monarch_events::Outcome::Failure));
     h.stop().await;
 }
 
@@ -621,12 +619,12 @@ async fn concurrent_sessions_are_independent() {
 async fn in_process_submissions_share_the_pipeline() {
     let mut h = Harness::start(test_config()).await;
     let mut updates = h.engine().handle().bus().subscribe();
-    let event: devpulse_events::AgentEvent =
+    let event: monarch_events::AgentEvent =
         serde_json::from_value(event("local-1", "s1", "build_completed")).expect("event");
     let outcome = h.engine().handle().submit(event).await.expect("submitted");
     assert!(matches!(
         outcome,
-        devpulse_engine::SubmitOutcome::Accepted { .. }
+        monarch_engine::SubmitOutcome::Accepted { .. }
     ));
     let update = tokio::time::timeout(WAIT, updates.recv())
         .await
@@ -643,7 +641,7 @@ async fn in_process_submissions_share_the_pipeline() {
 #[tokio::test]
 async fn events_and_sessions_survive_a_restart() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let path = dir.path().join("devpulse.db");
+    let path = dir.path().join("monarch.db");
     let token = AuthToken::generate().expect("token");
 
     let db = Database::open(&path).await.expect("open");
@@ -666,7 +664,7 @@ async fn events_and_sessions_survive_a_restart() {
         ["p1", "p2", "p3"]
     );
     assert_eq!(h.session_state("done").await, SessionState::Completed);
-    // DevPulse cannot know what happened while it was not running.
+    // Monarch cannot know what happened while it was not running.
     assert_eq!(h.session_state("busy").await, SessionState::Disconnected);
 
     // Deduplication holds across restarts.

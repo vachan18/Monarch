@@ -1,7 +1,7 @@
 /**
- * Normalized agent event schema shared by DevPulse TypeScript code.
+ * Normalized agent event schema shared by Monarch TypeScript code.
  *
- * Mirrors the Rust crate `devpulse-events`. Both are tested against `contract.json` and the
+ * Mirrors the Rust crate `monarch-events`. Both are tested against `contract.json` and the
  * fixtures in this package, so a change on one side without the other fails CI.
  * See docs/EVENT_SCHEMA.md.
  */

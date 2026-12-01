@@ -11,9 +11,9 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
-devpulse-engine = { path = "crates/devpulse-engine" }
-devpulse-events = { path = "crates/devpulse-events" }
-devpulse-storage = { path = "crates/devpulse-storage" }
+monarch-engine = { path = "crates/monarch-engine" }
+monarch-events = { path = "crates/monarch-events" }
+monarch-storage = { path = "crates/monarch-storage" }
 
 # Desktop shell
 # `tray-icon` enables the system tray (Phase 1). Other Tauri features stay off.
@@ -36,7 +36,7 @@ tokio = { version = "1", default-features = false }
 tempfile = "3"
 
 # Event engine (local HTTP + WebSocket service). Only the HTTP/1 server and WebSocket support
-# are enabled; the request extractors DevPulse does not use stay off.
+# are enabled; the request extractors Monarch does not use stay off.
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "query", "tracing"] }
 getrandom = "0.3"
 http-body-util = "0.1"

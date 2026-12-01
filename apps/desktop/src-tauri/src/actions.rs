@@ -79,10 +79,10 @@ pub fn set_notifications_enabled<R: Runtime>(app: &AppHandle<R>, enabled: bool) 
     update(app, |s| s.notifications_enabled = enabled)
 }
 
-/// Registers or removes DevPulse in the per-user Windows startup list (`HKCU\...\Run`).
+/// Registers or removes Monarch in the per-user Windows startup list (`HKCU\...\Run`).
 ///
 /// The OS is the source of truth, not the settings table: the user can also disable the entry
-/// in Task Manager, and DevPulse must reflect that.
+/// in Task Manager, and Monarch must reflect that.
 pub fn set_launch_on_startup<R: Runtime>(
     app: &AppHandle<R>,
     enabled: bool,

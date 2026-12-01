@@ -1,4 +1,6 @@
-# DevPulse AI
+![Monarch — Desktop Monitoring Platform](.github/assets/monarch-banner.png)
+
+# Monarch
 
 [![CI](https://github.com/vachan18/devpulse-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/ci.yml)
 [![Windows Build](https://github.com/vachan18/devpulse-ai/actions/workflows/build-windows.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/build-windows.yml)
@@ -6,7 +8,7 @@
 
 > Badges render only for signed-in collaborators while the repository is private.
 
-**DevPulse AI** is an intelligent Windows desktop monitoring assistant for AI-assisted development. It watches activity from **Claude Code**, **Google Antigravity** and **VS Code / GitHub Copilot** and surfaces what matters — sessions waiting for input, finished tasks, errors — in one place.
+**Monarch** is a desktop monitoring platform for AI-assisted development on Windows for AI-assisted development. It watches activity from **Claude Code**, **Google Antigravity** and **VS Code / GitHub Copilot** and surfaces what matters — sessions waiting for input, finished tasks, errors — in one place.
 
 > **Status: project foundation.** The toolchain, CI, workspace crates, shared event schema and SQLite database with migrations are in place. Agent integrations and monitoring features have not been implemented yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -38,9 +40,9 @@ devpulse-ai/
 │       ├── widget.html          # Floating widget window entry
 │       └── vite.config.ts       # Vite + Vitest config
 ├── crates/
-│   ├── devpulse-engine/         # Local event service: ingestion, sessions, projects, WebSocket
-│   ├── devpulse-events/         # Normalized agent event model + validation (Rust)
-│   └── devpulse-storage/        # SQLite access + migrations/
+│   ├── monarch-engine/         # Local event service: ingestion, sessions, projects, WebSocket
+│   ├── monarch-events/         # Normalized agent event model + validation (Rust)
+│   └── monarch-storage/        # SQLite access + migrations/
 ├── packages/
 │   └── event-schema/            # Normalized agent event model (TypeScript) + shared contract
 ├── extensions/
@@ -82,7 +84,7 @@ rustup toolchain install   # installs the toolchain from rust-toolchain.toml
 | Command                                                                | Description                                                    |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `pnpm dev`                                                             | Run the desktop app with hot reload (`tauri dev`)              |
-| `pnpm --filter @devpulse/desktop dev`                                  | Run the frontend only in a browser (port 1420)                 |
+| `pnpm --filter @monarch/desktop dev`                                   | Run the frontend only in a browser (port 1420)                 |
 | `pnpm build`                                                           | Build all JS/TS packages (desktop frontend, VS Code extension) |
 | `pnpm tauri build`                                                     | Build the release desktop app and Windows installers           |
 | `pnpm lint` / `pnpm lint:fix`                                          | ESLint                                                         |
@@ -95,13 +97,13 @@ rustup toolchain install   # installs the toolchain from rust-toolchain.toml
 
 ## Configuration
 
-The desktop backend reads optional `DEVPULSE_*` environment variables (data directory, log filter, event service port). They are documented in [`.env.example`](.env.example). DevPulse does not load `.env` files; set variables in your shell:
+The desktop backend reads optional `MONARCH_*` environment variables (data directory, log filter, event service port). They are documented in [`.env.example`](.env.example). Monarch does not load `.env` files; set variables in your shell:
 
 ```powershell
-$env:DEVPULSE_LOG = "debug"; pnpm dev
+$env:MONARCH_LOG = "debug"; pnpm dev
 ```
 
-By default, the database is stored at `%APPDATA%\com.devpulseai.desktop\devpulse.db`.
+By default, the database is stored at `%APPDATA%\com.monarch.desktop\monarch.db`. Data from builds made before the rename (DevPulse AI, `%APPDATA%\com.devpulseai.desktop\devpulse.db`) is moved there automatically on first start.
 
 Desktop preferences (floating widget visibility, position, size and always-on-top, notifications) are changed from the dashboard or the tray menu and stored in that database. **Launch on Windows startup** adds a per-user entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; toggling it during `pnpm dev` registers the development executable, so turn it off again before switching to an installed build.
 
@@ -136,11 +138,11 @@ Design choices:
 
 Set these under **Settings → Secrets and variables → Actions → Variables**:
 
-| Variable                                 | Effect                                                                        |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| `DEVPULSE_BUILD_INSTALLERS=true`         | `build-windows.yml` also produces and uploads NSIS/MSI installers             |
-| `DEVPULSE_ENABLE_CODEQL=true`            | Run CodeQL on a private repository (requires GitHub Code Security)            |
-| `DEVPULSE_ENABLE_DEPENDENCY_REVIEW=true` | Run dependency review on a private repository (requires GitHub Code Security) |
+| Variable                                | Effect                                                                        |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| `MONARCH_BUILD_INSTALLERS=true`         | `build-windows.yml` also produces and uploads NSIS/MSI installers             |
+| `MONARCH_ENABLE_CODEQL=true`            | Run CodeQL on a private repository (requires GitHub Code Security)            |
+| `MONARCH_ENABLE_DEPENDENCY_REVIEW=true` | Run dependency review on a private repository (requires GitHub Code Security) |
 
 CodeQL and dependency review are free for public repositories and run automatically there. On a private repository without Code Security they are **skipped, not failed**, and the free `pnpm audit` / `cargo audit` steps plus Dependabot alerts still cover vulnerable dependencies.
 

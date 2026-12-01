@@ -13,8 +13,8 @@
 //! 4. `build_completed` / `test_completed` are informational: they keep the current state, but
 //!    a `disconnected` session that is heard from again becomes `detected`.
 
-use devpulse_events::{EventKind, SessionState};
-use devpulse_storage::SessionRecord;
+use monarch_events::{EventKind, SessionState};
+use monarch_storage::SessionRecord;
 
 use crate::normalize::NormalizedEvent;
 
@@ -118,7 +118,7 @@ fn current_tool(previous: Option<&str>, event: &NormalizedEvent) -> Option<Strin
 
 #[cfg(test)]
 mod tests {
-    use devpulse_events::AgentKind;
+    use monarch_events::AgentKind;
 
     use super::*;
 

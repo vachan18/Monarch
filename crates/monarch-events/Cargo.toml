@@ -1,6 +1,6 @@
 [package]
-name = "devpulse-events"
-description = "Normalized agent event model shared by all DevPulse components"
+name = "monarch-events"
+description = "Normalized agent event model shared by all Monarch components"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

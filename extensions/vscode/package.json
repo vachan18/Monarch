@@ -1,7 +1,7 @@
 {
-  "name": "@devpulse/vscode",
-  "displayName": "DevPulse AI",
-  "description": "Connects VS Code and GitHub Copilot activity to the DevPulse AI desktop app.",
+  "name": "@monarch/vscode",
+  "displayName": "Monarch",
+  "description": "Connects VS Code and GitHub Copilot activity to the Monarch desktop app.",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",

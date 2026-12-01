@@ -17,7 +17,7 @@ import {
   type AgentEvent,
 } from "./index";
 
-// The same contract and fixtures are checked by crates/devpulse-events/tests/contract.rs.
+// The same contract and fixtures are checked by crates/monarch-events/tests/contract.rs.
 describe("event schema contract", () => {
   it("matches contract.json", () => {
     expect(SCHEMA_VERSION).toBe(contract.schemaVersion);

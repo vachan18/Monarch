@@ -1,8 +1,8 @@
 {
-  "name": "@devpulse/event-schema",
+  "name": "@monarch/event-schema",
   "private": true,
   "version": "0.1.0",
-  "description": "Normalized agent event schema shared by DevPulse TypeScript packages.",
+  "description": "Normalized agent event schema shared by Monarch TypeScript packages.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

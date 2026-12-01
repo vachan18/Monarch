@@ -3,7 +3,7 @@
  * before the event engine is connected. Nothing outside `src/mocks` may import from here
  * except the composition roots (`main.tsx`, `widget/main.tsx`).
  */
-import { AGENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS } from "@monarch/event-schema";
 import type {
   ActivityEvent,
   AgentKind,
@@ -23,9 +23,9 @@ const DAY = 24 * HOUR;
 
 const PROJECTS: Omit<Project, "lastActivityMs">[] = [
   {
-    id: "p-devpulse",
-    name: "devpulse-ai",
-    path: "C:\\Users\\dev\\code\\devpulse-ai",
+    id: "p-monarch",
+    name: "monarch",
+    path: "C:\\Users\\dev\\code\\monarch",
     branch: "feature/event-engine",
     language: "Rust · TypeScript",
   },
@@ -72,7 +72,7 @@ const SCRIPTS: SessionScript[] = [
   {
     id: "s-1042",
     agent: "claude_code",
-    projectId: "p-devpulse",
+    projectId: "p-monarch",
     title: "Broadcast session updates over WebSocket",
     status: "running",
     startedAgoMin: 42,
@@ -81,9 +81,9 @@ const SCRIPTS: SessionScript[] = [
     model: "Opus 5.5",
     filesChanged: 7,
     steps: [
-      [0, "session_started", "Session started in devpulse-ai"],
+      [0, "session_started", "Session started in monarch"],
       [1, "activity_started", "Prompt submitted · add a broadcast channel for session updates"],
-      [2, "activity_started", "Reading crates/devpulse-events/src/lib.rs", "Read"],
+      [2, "activity_started", "Reading crates/monarch-events/src/lib.rs", "Read"],
       [3, "activity_completed", "Read 214 lines", "Read", "success"],
       [6, "activity_started", "Searching for SessionStore usages", "Grep"],
       [6, "activity_completed", "12 matches in 4 files", "Grep", "success"],
@@ -103,7 +103,7 @@ const SCRIPTS: SessionScript[] = [
       [35, "activity_started", "Prompt submitted · add tests for slow subscribers"],
       [38, "activity_started", "Writing tests/broadcast.rs", "Write"],
       [39, "activity_completed", "Created tests/broadcast.rs", "Write", "success"],
-      [41, "activity_started", "cargo test -p devpulse-desktop broadcast", "Bash"],
+      [41, "activity_started", "cargo test -p monarch-desktop broadcast", "Bash"],
     ],
   },
   {
@@ -189,7 +189,7 @@ const SCRIPTS: SessionScript[] = [
   {
     id: "s-1031",
     agent: "claude_code",
-    projectId: "p-devpulse",
+    projectId: "p-monarch",
     title: "Fix clippy warnings in storage crate",
     status: "completed",
     startedAgoMin: 210,
@@ -197,13 +197,13 @@ const SCRIPTS: SessionScript[] = [
     branch: "feature/event-engine",
     filesChanged: 4,
     steps: [
-      [0, "session_started", "Session started in devpulse-ai"],
-      [1, "activity_started", "Prompt submitted · fix the clippy warnings in devpulse-storage"],
-      [4, "activity_started", "cargo clippy -p devpulse-storage", "Bash"],
+      [0, "session_started", "Session started in monarch"],
+      [1, "activity_started", "Prompt submitted · fix the clippy warnings in monarch-storage"],
+      [4, "activity_started", "cargo clippy -p monarch-storage", "Bash"],
       [5, "activity_completed", "9 warnings", "Bash", "warning"],
-      [9, "activity_started", "Editing crates/devpulse-storage/src/lib.rs", "Edit"],
+      [9, "activity_started", "Editing crates/monarch-storage/src/lib.rs", "Edit"],
       [16, "activity_completed", "Replaced unwrap() with typed errors", "Edit", "success"],
-      [19, "activity_started", "cargo test -p devpulse-storage", "Bash"],
+      [19, "activity_started", "cargo test -p monarch-storage", "Bash"],
       [21, "test_completed", "23 tests passed", "Bash", "success"],
       [22, "task_completed", "Turn completed · 4 files changed"],
       [23, "session_ended", "Session ended"],
@@ -378,7 +378,7 @@ export function createMockSnapshot(nowMs: number): Snapshot {
       id: "n-4",
       kind: "completed",
       title: "Claude Code session completed",
-      body: "devpulse-ai · Fixed clippy warnings in the storage crate (4 files)",
+      body: "monarch · Fixed clippy warnings in the storage crate (4 files)",
       agent: "claude_code",
       sessionId: "s-1031",
       createdAtMs: nowMs - 187 * MIN,

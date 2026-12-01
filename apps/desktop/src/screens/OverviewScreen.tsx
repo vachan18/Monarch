@@ -189,7 +189,7 @@ export function OverviewScreen({ snapshot, nowMs, navigate }: ScreenProps) {
           <CardHeader>
             <div>
               <CardTitle>Integrations</CardTitle>
-              <CardDescription>How DevPulse receives agent events</CardDescription>
+              <CardDescription>How Monarch receives agent events</CardDescription>
             </div>
           </CardHeader>
           <CardContent>

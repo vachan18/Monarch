@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::auth::AuthToken;
 
-/// File name inside the DevPulse data directory.
+/// File name inside the Monarch data directory.
 pub const SERVICE_FILE_NAME: &str = "event-service.json";
 /// Version of the file format.
 const FORMAT_VERSION: u32 = 1;
@@ -54,7 +54,7 @@ pub fn load_or_generate_token(path: &Path) -> Result<AuthToken, crate::auth::Tok
 pub fn write_service_file(path: &Path, port: u16, token: &AuthToken) -> io::Result<()> {
     let contents = serde_json::to_vec_pretty(&ServiceFile {
         version: FORMAT_VERSION,
-        schema_version: devpulse_events::SCHEMA_VERSION,
+        schema_version: monarch_events::SCHEMA_VERSION,
         host: "127.0.0.1".to_owned(),
         port,
         token: token.expose().to_owned(),

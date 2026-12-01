@@ -1,10 +1,10 @@
-//! Normalized agent event model shared by every DevPulse component.
+//! Normalized agent event model shared by every Monarch component.
 //!
 //! Agent adapters (Claude Code hooks, Antigravity hooks, the VS Code extension) translate
 //! provider-specific payloads into [`AgentEvent`]. Everything downstream — the event engine,
 //! storage and the UI — only sees this provider-independent shape.
 //!
-//! The JSON wire format is a contract with the TypeScript package `@devpulse/event-schema`
+//! The JSON wire format is a contract with the TypeScript package `@monarch/event-schema`
 //! (`packages/event-schema`). Both sides are tested against the same `contract.json` and
 //! fixtures, so drift fails CI. See `docs/EVENT_SCHEMA.md`.
 
@@ -154,7 +154,7 @@ pub enum Outcome {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SessionState {
-    /// DevPulse saw activity from a session whose start it did not observe.
+    /// Monarch saw activity from a session whose start it did not observe.
     Detected,
     /// The session started; the agent has not begun any work yet.
     Starting,
@@ -168,7 +168,7 @@ pub enum SessionState {
     Failed,
     /// The session ended while the agent was still working or waiting for the user.
     Interrupted,
-    /// DevPulse stopped hearing from a session that had not ended.
+    /// Monarch stopped hearing from a session that had not ended.
     Disconnected,
 }
 

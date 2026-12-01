@@ -1,6 +1,6 @@
 [package]
-name = "devpulse-engine"
-description = "Local event ingestion, session tracking and WebSocket broadcasting for DevPulse"
+name = "monarch-engine"
+description = "Local event ingestion, session tracking and WebSocket broadcasting for Monarch"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,8 +9,8 @@ publish.workspace = true
 
 [dependencies]
 axum = { workspace = true }
-devpulse-events = { workspace = true }
-devpulse-storage = { workspace = true }
+monarch-events = { workspace = true }
+monarch-storage = { workspace = true }
 getrandom = { workspace = true }
 http-body-util = { workspace = true }
 serde = { workspace = true }

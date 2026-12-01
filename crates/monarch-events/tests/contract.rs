@@ -4,7 +4,7 @@
 //! truth shared with the TypeScript package. If either side drifts, these tests (or the
 //! TypeScript tests in `packages/event-schema`) fail.
 
-use devpulse_events::{
+use monarch_events::{
     AgentEvent, AgentKind, EventKind, MAX_ID_LEN, MAX_SUMMARY_LEN, MAX_TOOL_NAME_LEN,
     MAX_WORKSPACE_LEN, Outcome, SCHEMA_VERSION, SessionState,
 };

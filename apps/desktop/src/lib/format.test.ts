@@ -29,7 +29,7 @@ describe("format", () => {
   });
 
   it("takes the last segment of Windows and POSIX paths", () => {
-    expect(basename("C:\\code\\devpulse-ai\\")).toBe("devpulse-ai");
+    expect(basename("C:\\code\\monarch\\")).toBe("monarch");
     expect(basename("/home/dev/app")).toBe("app");
   });
 });

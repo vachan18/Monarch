@@ -1,4 +1,4 @@
-import { AGENT_KINDS } from "@devpulse/event-schema";
+import { AGENT_KINDS } from "@monarch/event-schema";
 import { startOfDay } from "../lib/format";
 import { isActive } from "./agents";
 import type {

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-DevPulse AI is in pre-release development. Security fixes are applied to the latest commit on `main` only.
+Monarch is in pre-release development. Security fixes are applied to the latest commit on `main` only.
 
 ## Reporting a vulnerability
 

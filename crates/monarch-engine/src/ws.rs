@@ -2,7 +2,7 @@
 //!
 //! **Connecting.** `GET /v1/ws?since=<seq>`. Browsers cannot set an `Authorization` header on
 //! a WebSocket, so the token may instead be offered as a subprotocol: a client offers
-//! `devpulse.v1` and `devpulse.token.<token>`, and the server selects `devpulse.v1`.
+//! `monarch.v1` and `monarch.token.<token>`, and the server selects `monarch.v1`.
 //! Non-browser clients may send `Authorization: Bearer <token>`. The token is never put in the
 //! URL, where it could end up in logs or history.
 //!
@@ -25,8 +25,8 @@ use axum::extract::ws::{CloseFrame, Message, Utf8Bytes, WebSocket, WebSocketUpgr
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use devpulse_events::SCHEMA_VERSION;
-use devpulse_storage::{ProjectRecord, SessionRecord, StorageError, StoredEvent};
+use monarch_events::SCHEMA_VERSION;
+use monarch_storage::{ProjectRecord, SessionRecord, StorageError, StoredEvent};
 use serde::{Deserialize, Serialize};
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::sync::broadcast::error::RecvError;
@@ -34,9 +34,9 @@ use tokio::sync::broadcast::error::RecvError;
 use crate::server::{ApiError, ServerState, SharedState, has_valid_bearer};
 
 /// Subprotocol the server speaks; clients must offer it.
-pub const PROTOCOL: &str = "devpulse.v1";
+pub const PROTOCOL: &str = "monarch.v1";
 /// Prefix of the subprotocol that carries the token.
-pub const TOKEN_PROTOCOL_PREFIX: &str = "devpulse.token.";
+pub const TOKEN_PROTOCOL_PREFIX: &str = "monarch.token.";
 
 /// A send that takes longer than this means the client stopped reading; it is disconnected.
 const SEND_TIMEOUT: Duration = Duration::from_secs(5);
@@ -120,7 +120,7 @@ async fn serve(
     loop {
         tokio::select! {
             () = state.shutdown.cancelled() => {
-                close(&mut socket, CLOSE_GOING_AWAY, "DevPulse is shutting down").await;
+                close(&mut socket, CLOSE_GOING_AWAY, "Monarch is shutting down").await;
                 break;
             }
             incoming = socket.recv() => match incoming {
