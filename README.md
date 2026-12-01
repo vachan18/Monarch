@@ -38,6 +38,7 @@ devpulse-ai/
 │       ├── widget.html          # Floating widget window entry
 │       └── vite.config.ts       # Vite + Vitest config
 ├── crates/
+│   ├── devpulse-engine/         # Local event service: ingestion, sessions, projects, WebSocket
 │   ├── devpulse-events/         # Normalized agent event model + validation (Rust)
 │   └── devpulse-storage/        # SQLite access + migrations/
 ├── packages/
@@ -94,7 +95,7 @@ rustup toolchain install   # installs the toolchain from rust-toolchain.toml
 
 ## Configuration
 
-The desktop backend reads optional `DEVPULSE_*` environment variables (data directory, log filter). They are documented in [`.env.example`](.env.example). DevPulse does not load `.env` files; set variables in your shell:
+The desktop backend reads optional `DEVPULSE_*` environment variables (data directory, log filter, event service port). They are documented in [`.env.example`](.env.example). DevPulse does not load `.env` files; set variables in your shell:
 
 ```powershell
 $env:DEVPULSE_LOG = "debug"; pnpm dev
@@ -111,7 +112,7 @@ pnpm test        # frontend unit tests (Vitest)
 cargo test       # Rust unit and integration tests
 ```
 
-Current coverage: event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations, constraints and settings storage (in-memory and file-backed SQLite), environment configuration parsing, desktop settings persistence and write debouncing, multi-monitor widget placement, autostart argument detection, the frontend settings client (command names checked against `build.rs`), UI selectors and formatting, the widget state model, the preview data source, and DOM tests (jsdom + Testing Library) for navigation, keyboard shortcuts, timeline filters, notifications, settings and all widget states.
+Current coverage: the event engine end to end over real loopback HTTP and WebSocket connections (authentication, host checks, payload validation and limits, session state transitions, concurrent sessions, deduplication, persistence across restarts, inactivity, reconnection replay, client limits, graceful shutdown), event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations, constraints and settings storage (in-memory and file-backed SQLite), environment configuration parsing, desktop settings persistence and write debouncing, multi-monitor widget placement, autostart argument detection, the frontend settings client (command names checked against `build.rs`), UI selectors and formatting, the widget state model, the preview data source, and DOM tests (jsdom + Testing Library) for navigation, keyboard shortcuts, timeline filters, notifications, settings and all widget states.
 
 Window, tray, autostart and minimize/restore behavior needs a real Windows desktop session and is verified manually with `pnpm dev` (see the pull request for the checklist); there is no automated GUI test harness yet.
 
@@ -155,7 +156,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended bra
 
 - [x] **Phase 0 — Foundation:** monorepo, toolchains, CI/CD quality gates, security automation
 - [x] **Phase 1 — Desktop foundation:** dashboard and floating widget windows, system tray, minimize/close to tray, launch on Windows startup, persisted settings and widget position, SQLite persistence layer
-- [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage _(event model done)_
+- [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage _(event model, authenticated local ingestion, sessions, projects, persistence and WebSocket broadcasting done; live UI data source pending)_
 - [ ] **Phase 3 — Claude Code integration:** session and hook events
 - [ ] **Phase 4 — VS Code / GitHub Copilot integration:** extension ↔ desktop bridge
 - [ ] **Phase 5 — Google Antigravity integration**

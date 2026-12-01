@@ -1,14 +1,28 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "agentKinds": ["claude_code", "antigravity", "vscode"],
   "eventKinds": [
     "session_started",
+    "activity_started",
+    "activity_completed",
+    "permission_required",
+    "task_completed",
+    "agent_error",
     "session_ended",
-    "prompt_submitted",
-    "tool_started",
-    "tool_completed",
-    "notification",
-    "turn_completed"
+    "build_completed",
+    "test_completed"
+  ],
+  "outcomeKinds": ["activity_completed", "build_completed", "test_completed"],
+  "outcomes": ["success", "failure"],
+  "sessionStates": [
+    "detected",
+    "starting",
+    "running",
+    "waiting_for_input",
+    "completed",
+    "failed",
+    "interrupted",
+    "disconnected"
   ],
   "limits": {
     "maxIdLength": 128,

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Version of the wire format. Bump only with a documented migration path.
-pub const SCHEMA_VERSION: u16 = 1;
+pub const SCHEMA_VERSION: u16 = 2;
 
 /// Maximum length in bytes of `eventId` and `sessionId`.
 pub const MAX_ID_LEN: usize = 128;
@@ -32,24 +32,179 @@ pub enum AgentKind {
     Vscode,
 }
 
+impl AgentKind {
+    /// The snake_case wire name, as stored in the database.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "claude_code",
+            Self::Antigravity => "antigravity",
+            Self::Vscode => "vscode",
+        }
+    }
+
+    /// Parses a wire name produced by [`AgentKind::as_str`].
+    #[must_use]
+    pub fn from_wire(value: &str) -> Option<Self> {
+        [Self::ClaudeCode, Self::Antigravity, Self::Vscode]
+            .into_iter()
+            .find(|agent| agent.as_str() == value)
+    }
+}
+
+impl Outcome {
+    /// The snake_case wire name, as stored in the database.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Success => "success",
+            Self::Failure => "failure",
+        }
+    }
+
+    /// Parses a wire name produced by [`Outcome::as_str`].
+    #[must_use]
+    pub fn from_wire(value: &str) -> Option<Self> {
+        [Self::Success, Self::Failure]
+            .into_iter()
+            .find(|outcome| outcome.as_str() == value)
+    }
+}
+
 /// What happened, independent of the agent that reported it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EventKind {
-    /// An agent session began.
+    /// An agent session began (or was resumed).
     SessionStarted,
+    /// The agent started a unit of work, such as running a tool.
+    ActivityStarted,
+    /// A unit of work finished. `outcome` tells whether it succeeded, when known.
+    ActivityCompleted,
+    /// The agent is blocked until the user approves an action or answers a question.
+    PermissionRequired,
+    /// The agent finished the task it was given and is idle.
+    TaskCompleted,
+    /// The agent reported an error that stopped its current work.
+    AgentError,
     /// An agent session ended.
     SessionEnded,
-    /// The user submitted a prompt to the agent.
-    PromptSubmitted,
-    /// The agent started running a tool.
-    ToolStarted,
-    /// A tool run finished (successfully or not).
-    ToolCompleted,
-    /// The agent needs the user's attention (for example, a permission prompt).
-    Notification,
-    /// The agent finished responding and is waiting for the user.
-    TurnCompleted,
+    /// A build run by the agent finished. `outcome` tells whether it succeeded, when known.
+    BuildCompleted,
+    /// A test run by the agent finished. `outcome` tells whether it passed, when known.
+    TestCompleted,
+}
+
+impl EventKind {
+    /// Every kind, in declaration order.
+    pub const ALL: [Self; 9] = [
+        Self::SessionStarted,
+        Self::ActivityStarted,
+        Self::ActivityCompleted,
+        Self::PermissionRequired,
+        Self::TaskCompleted,
+        Self::AgentError,
+        Self::SessionEnded,
+        Self::BuildCompleted,
+        Self::TestCompleted,
+    ];
+
+    /// The snake_case wire name, as stored in the database.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::SessionStarted => "session_started",
+            Self::ActivityStarted => "activity_started",
+            Self::ActivityCompleted => "activity_completed",
+            Self::PermissionRequired => "permission_required",
+            Self::TaskCompleted => "task_completed",
+            Self::AgentError => "agent_error",
+            Self::SessionEnded => "session_ended",
+            Self::BuildCompleted => "build_completed",
+            Self::TestCompleted => "test_completed",
+        }
+    }
+
+    /// Parses a wire name produced by [`EventKind::as_str`].
+    #[must_use]
+    pub fn from_wire(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.as_str() == value)
+    }
+
+    /// Whether an event of this kind may carry an [`Outcome`].
+    #[must_use]
+    pub const fn accepts_outcome(self) -> bool {
+        matches!(
+            self,
+            Self::ActivityCompleted | Self::BuildCompleted | Self::TestCompleted
+        )
+    }
+}
+
+/// Result of a completed activity, build or test run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Success,
+    Failure,
+}
+
+/// Lifecycle state of an agent session, derived by the event engine from the events it
+/// receives. It is part of the wire contract because the UI receives it over WebSocket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SessionState {
+    /// DevPulse saw activity from a session whose start it did not observe.
+    Detected,
+    /// The session started; the agent has not begun any work yet.
+    Starting,
+    /// The agent is working.
+    Running,
+    /// The agent is blocked until the user responds.
+    WaitingForInput,
+    /// The agent finished its task (the session may continue with a new task).
+    Completed,
+    /// The agent reported an error.
+    Failed,
+    /// The session ended while the agent was still working or waiting for the user.
+    Interrupted,
+    /// DevPulse stopped hearing from a session that had not ended.
+    Disconnected,
+}
+
+impl SessionState {
+    /// Every state, in declaration order.
+    pub const ALL: [Self; 8] = [
+        Self::Detected,
+        Self::Starting,
+        Self::Running,
+        Self::WaitingForInput,
+        Self::Completed,
+        Self::Failed,
+        Self::Interrupted,
+        Self::Disconnected,
+    ];
+
+    /// The snake_case wire name, as stored in the database.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Detected => "detected",
+            Self::Starting => "starting",
+            Self::Running => "running",
+            Self::WaitingForInput => "waiting_for_input",
+            Self::Completed => "completed",
+            Self::Failed => "failed",
+            Self::Interrupted => "interrupted",
+            Self::Disconnected => "disconnected",
+        }
+    }
+
+    /// Parses a wire name produced by [`SessionState::as_str`].
+    #[must_use]
+    pub fn from_wire(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|state| state.as_str() == value)
+    }
 }
 
 /// A single normalized event.
@@ -69,12 +224,16 @@ pub struct AgentEvent {
     /// Workspace or project path the session runs in, if known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace: Option<String>,
-    /// Tool name for `tool_started` / `tool_completed` events, if known.
+    /// Tool name for `activity_started` / `activity_completed` events, if known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_name: Option<String>,
     /// Short human-readable description. Never the full prompt or tool output.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<String>,
+    /// Result of `activity_completed`, `build_completed` and `test_completed` events, if known.
+    /// Not allowed on other kinds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
 }
 
 /// Why an event was rejected.
@@ -90,6 +249,8 @@ pub enum ValidationError {
     ControlCharacters { field: &'static str },
     #[error("field `occurredAtMs` must be a positive Unix timestamp in milliseconds")]
     InvalidTimestamp,
+    #[error("field `outcome` is not allowed on `{kind}` events")]
+    UnexpectedOutcome { kind: &'static str },
 }
 
 impl AgentEvent {
@@ -119,6 +280,11 @@ impl AgentEvent {
         }
         if let Some(summary) = &self.summary {
             validate_length("summary", summary, MAX_SUMMARY_LEN)?;
+        }
+        if self.outcome.is_some() && !self.kind.accepts_outcome() {
+            return Err(ValidationError::UnexpectedOutcome {
+                kind: self.kind.as_str(),
+            });
         }
         Ok(())
     }
@@ -157,11 +323,12 @@ mod tests {
             event_id: "evt-1".into(),
             agent: AgentKind::ClaudeCode,
             session_id: "session-1".into(),
-            kind: EventKind::ToolStarted,
+            kind: EventKind::ActivityStarted,
             occurred_at_ms: 1_764_547_200_000,
             workspace: Some("C:\\projects\\demo".into()),
             tool_name: Some("Bash".into()),
             summary: Some("Running tests\nin watch mode".into()),
+            outcome: None,
         }
     }
 
@@ -262,5 +429,54 @@ mod tests {
             ..valid_event()
         };
         assert_eq!(event.validate(), Err(ValidationError::InvalidTimestamp));
+    }
+
+    #[test]
+    fn outcome_is_only_allowed_on_completion_kinds() {
+        for kind in [
+            EventKind::ActivityCompleted,
+            EventKind::BuildCompleted,
+            EventKind::TestCompleted,
+        ] {
+            let event = AgentEvent {
+                kind,
+                outcome: Some(Outcome::Failure),
+                ..valid_event()
+            };
+            assert_eq!(event.validate(), Ok(()), "{kind:?}");
+        }
+
+        let event = AgentEvent {
+            kind: EventKind::SessionStarted,
+            outcome: Some(Outcome::Success),
+            ..valid_event()
+        };
+        assert_eq!(
+            event.validate(),
+            Err(ValidationError::UnexpectedOutcome {
+                kind: "session_started"
+            })
+        );
+    }
+
+    #[test]
+    fn wire_names_round_trip() {
+        for state in SessionState::ALL {
+            assert_eq!(SessionState::from_wire(state.as_str()), Some(state));
+        }
+        assert_eq!(SessionState::from_wire("RUNNING"), None);
+        for kind in EventKind::ALL {
+            assert_eq!(EventKind::from_wire(kind.as_str()), Some(kind));
+        }
+        for agent in [
+            AgentKind::ClaudeCode,
+            AgentKind::Antigravity,
+            AgentKind::Vscode,
+        ] {
+            assert_eq!(AgentKind::from_wire(agent.as_str()), Some(agent));
+        }
+        for outcome in [Outcome::Success, Outcome::Failure] {
+            assert_eq!(Outcome::from_wire(outcome.as_str()), Some(outcome));
+        }
     }
 }

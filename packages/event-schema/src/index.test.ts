@@ -6,9 +6,14 @@ import {
   AGENT_KINDS,
   EVENT_KINDS,
   LIMITS,
+  OUTCOMES,
+  OUTCOME_KINDS,
   SCHEMA_VERSION,
+  SESSION_STATES,
   isAgentKind,
   isEventKind,
+  isOutcome,
+  isSessionState,
   type AgentEvent,
 } from "./index";
 
@@ -18,6 +23,9 @@ describe("event schema contract", () => {
     expect(SCHEMA_VERSION).toBe(contract.schemaVersion);
     expect([...AGENT_KINDS]).toEqual(contract.agentKinds);
     expect([...EVENT_KINDS]).toEqual(contract.eventKinds);
+    expect([...OUTCOMES]).toEqual(contract.outcomes);
+    expect([...OUTCOME_KINDS]).toEqual(contract.outcomeKinds);
+    expect([...SESSION_STATES]).toEqual(contract.sessionStates);
     expect(LIMITS).toEqual(contract.limits);
   });
 
@@ -38,7 +46,8 @@ describe("event schema contract", () => {
       ...validEvent,
       schemaVersion: SCHEMA_VERSION,
       agent: "claude_code",
-      kind: "tool_started",
+      kind: "test_completed",
+      outcome: "success",
     } satisfies AgentEvent;
     expect(event.eventId).toBe(validEvent.eventId);
   });
@@ -50,5 +59,9 @@ describe("type guards", () => {
     expect(isAgentKind(1)).toBe(false);
     expect(isEventKind("TOOL_STARTED")).toBe(false);
     expect(isEventKind(undefined)).toBe(false);
+    expect(isEventKind("tool_started")).toBe(false);
+    expect(isOutcome("partial")).toBe(false);
+    expect(isSessionState("waiting")).toBe(false);
+    expect(isSessionState("waiting_for_input")).toBe(true);
   });
 });

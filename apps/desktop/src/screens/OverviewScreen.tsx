@@ -24,7 +24,7 @@ export function OverviewScreen({ snapshot, nowMs, navigate }: ScreenProps) {
   const today = startOfDay(nowMs);
   const todayActivity = snapshot.daily.find((day) => day.dayMs === today);
   const toolCallsToday = snapshot.events.filter(
-    (e) => e.kind === "tool_started" && e.occurredAtMs >= today,
+    (e) => e.kind === "activity_started" && !!e.toolName && e.occurredAtMs >= today,
   ).length;
   const recent = [...snapshot.events].sort((a, b) => b.occurredAtMs - a.occurredAtMs).slice(0, 8);
   const busyProjects = new Set(live.map((s) => s.projectId)).size;
