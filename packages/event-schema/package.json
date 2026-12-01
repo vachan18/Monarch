@@ -1,0 +1,19 @@
+{
+  "name": "@devpulse/event-schema",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Normalized agent event schema shared by DevPulse TypeScript packages.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract.json": "./contract.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

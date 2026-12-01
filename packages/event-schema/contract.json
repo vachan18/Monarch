@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "agentKinds": ["claude_code", "antigravity", "vscode"],
+  "eventKinds": [
+    "session_started",
+    "session_ended",
+    "prompt_submitted",
+    "tool_started",
+    "tool_completed",
+    "notification",
+    "turn_completed"
+  ],
+  "limits": {
+    "maxIdLength": 128,
+    "maxToolNameLength": 128,
+    "maxSummaryLength": 1024,
+    "maxWorkspaceLength": 1024
+  }
+}

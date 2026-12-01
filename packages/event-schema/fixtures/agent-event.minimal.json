@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "eventId": "evt-0001",
+  "agent": "vscode",
+  "sessionId": "window-1",
+  "kind": "session_started",
+  "occurredAtMs": 1764547200000
+}

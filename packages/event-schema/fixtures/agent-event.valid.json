@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "eventId": "3f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20",
+  "agent": "claude_code",
+  "sessionId": "session-7d1e",
+  "kind": "tool_started",
+  "occurredAtMs": 1764547200000,
+  "workspace": "C:\\projects\\demo",
+  "toolName": "Bash",
+  "summary": "Running the test suite"
+}
