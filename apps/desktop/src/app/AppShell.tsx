@@ -1,0 +1,147 @@
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { DisconnectedBanner, ErrorState, PageSkeleton } from "../components/StateViews";
+import { useData } from "../data/DataProvider";
+import { sessionsNeedingAttention, unreadCount } from "../domain/selectors";
+import type { Snapshot } from "../domain/types";
+import { useNow } from "../hooks/useNow";
+import { AgentsScreen } from "../screens/AgentsScreen";
+import { AnalyticsScreen } from "../screens/AnalyticsScreen";
+import { NotificationsScreen } from "../screens/NotificationsScreen";
+import { OverviewScreen } from "../screens/OverviewScreen";
+import { ProjectsScreen } from "../screens/ProjectsScreen";
+import { TimelineScreen } from "../screens/TimelineScreen";
+import {
+  NAV_ITEMS,
+  screenForShortcut,
+  type NavParams,
+  type Navigate,
+  type Screen,
+} from "./navigation";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
+
+export interface ScreenProps {
+  snapshot: Snapshot;
+  nowMs: number;
+  navigate: Navigate;
+  params: NavParams;
+}
+
+interface AppShellProps {
+  /** Settings render independently of activity data (they work even if loading fails). */
+  settings: ReactNode;
+  previewControls?: ReactNode;
+  initialScreen?: Screen;
+}
+
+export function AppShell({ settings, previewControls, initialScreen = "overview" }: AppShellProps) {
+  const { state, sourceKind, reload } = useData();
+  const nowMs = useNow();
+  const [route, setRoute] = useState<{ screen: Screen; params: NavParams }>({
+    screen: initialScreen,
+    params: {},
+  });
+
+  const navigate = useCallback<Navigate>((screen, params = {}) => setRoute({ screen, params }), []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const screen = screenForShortcut(event);
+      if (screen) {
+        event.preventDefault();
+        navigate(screen);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
+
+  useEffect(() => {
+    const item = NAV_ITEMS.find((nav) => nav.id === route.screen);
+    document.title = item ? `${item.label} · DevPulse AI` : "DevPulse AI";
+  }, [route.screen]);
+
+  const snapshot = state.status === "ready" ? state.snapshot : null;
+  const attention = snapshot ? sessionsNeedingAttention(snapshot.sessions).length : 0;
+  const unread = snapshot ? unreadCount(snapshot) : 0;
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-canvas text-fg">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-accent px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <Sidebar
+        current={route.screen}
+        onNavigate={navigate}
+        agents={snapshot?.agents ?? null}
+        counts={{
+          agents: { value: attention, tone: "warning" },
+          notifications: { value: unread, tone: "accent" },
+        }}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          state={state}
+          preview={sourceKind === "preview"}
+          unread={unread}
+          onOpenNotifications={() => navigate("notifications")}
+          previewControls={previewControls}
+        />
+        <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 lg:px-8 lg:py-8">
+            {state.status === "ready" &&
+              state.link === "offline" &&
+              route.screen !== "settings" && <DisconnectedBanner onRetry={reload} />}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={route.screen}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="flex flex-col gap-6"
+              >
+                {route.screen === "settings" ? (
+                  settings
+                ) : state.status === "loading" ? (
+                  <PageSkeleton />
+                ) : state.status === "error" ? (
+                  <ErrorState message={state.message} onRetry={reload} />
+                ) : (
+                  <ActiveScreen
+                    screen={route.screen}
+                    snapshot={state.snapshot}
+                    nowMs={nowMs}
+                    navigate={navigate}
+                    params={route.params}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function ActiveScreen({ screen, ...props }: ScreenProps & { screen: Exclude<Screen, "settings"> }) {
+  switch (screen) {
+    case "overview":
+      return <OverviewScreen {...props} />;
+    case "agents":
+      return <AgentsScreen {...props} />;
+    case "timeline":
+      return <TimelineScreen {...props} />;
+    case "projects":
+      return <ProjectsScreen {...props} />;
+    case "analytics":
+      return <AnalyticsScreen {...props} />;
+    case "notifications":
+      return <NotificationsScreen {...props} />;
+  }
+}

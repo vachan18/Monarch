@@ -12,15 +12,15 @@
 
 ## Technology stack
 
-| Layer            | Technology                                                |
-| ---------------- | --------------------------------------------------------- |
-| Desktop shell    | [Tauri 2](https://v2.tauri.app/) (Rust, WebView2)         |
-| UI               | React 19 + TypeScript, Vite, Tailwind CSS 4               |
-| Backend          | Rust (stable, pinned in `rust-toolchain.toml`)            |
-| Storage          | SQLite via sqlx (bundled, WAL, embedded migrations)       |
-| Editor extension | VS Code extension (TypeScript)                            |
-| Tooling          | pnpm workspace, Cargo workspace, ESLint, Prettier, Vitest |
-| CI               | GitHub Actions, Dependabot, CodeQL                        |
+| Layer            | Technology                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| Desktop shell    | [Tauri 2](https://v2.tauri.app/) (Rust, WebView2)                                               |
+| UI               | React 19 + TypeScript, Vite, Tailwind CSS 4, shadcn/ui-style components (Radix), Motion, Lucide |
+| Backend          | Rust (stable, pinned in `rust-toolchain.toml`)                                                  |
+| Storage          | SQLite via sqlx (bundled, WAL, embedded migrations)                                             |
+| Editor extension | VS Code extension (TypeScript)                                                                  |
+| Tooling          | pnpm workspace, Cargo workspace, ESLint, Prettier, Vitest                                       |
+| CI               | GitHub Actions, Dependabot, CodeQL                                                              |
 
 ## Repository structure
 
@@ -111,7 +111,7 @@ pnpm test        # frontend unit tests (Vitest)
 cargo test       # Rust unit and integration tests
 ```
 
-Current coverage: event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations, constraints and settings storage (in-memory and file-backed SQLite), environment configuration parsing, desktop settings persistence and write debouncing, multi-monitor widget placement, autostart argument detection, the frontend settings client (command names checked against `build.rs`) and the dashboard/widget views.
+Current coverage: event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations, constraints and settings storage (in-memory and file-backed SQLite), environment configuration parsing, desktop settings persistence and write debouncing, multi-monitor widget placement, autostart argument detection, the frontend settings client (command names checked against `build.rs`), UI selectors and formatting, the widget state model, the preview data source, and DOM tests (jsdom + Testing Library) for navigation, keyboard shortcuts, timeline filters, notifications, settings and all widget states.
 
 Window, tray, autostart and minimize/restore behavior needs a real Windows desktop session and is verified manually with `pnpm dev` (see the pull request for the checklist); there is no automated GUI test harness yet.
 

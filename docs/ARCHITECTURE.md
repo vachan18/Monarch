@@ -31,10 +31,16 @@ This document describes the **current** structure and marks planned components e
 devpulse-ai/
 ├── apps/
 │   └── desktop/
-│       ├── src/                    # React + TypeScript UI (Vite, Tailwind CSS)
-│       │   ├── App.tsx, dashboard/ #   dashboard window (index.html)
-│       │   ├── widget/             #   floating widget window (widget.html)
-│       │   └── lib/, hooks/        #   typed settings client + sync hook
+│       ├── src/                    # React + TypeScript UI (Vite, Tailwind CSS, Radix, Motion)
+│       │   ├── App.tsx, app/       #   dashboard window (index.html): shell, navigation
+│       │   ├── screens/            #   overview, agents, timeline, projects, analytics, …
+│       │   ├── components/         #   shared components; ui/ holds shadcn-style primitives
+│       │   ├── domain/             #   UI view models + pure selectors (built on event schema)
+│       │   ├── data/               #   DataSource interface + DataProvider
+│       │   ├── mocks/              #   preview data source (the only place with fake data)
+│       │   ├── widget/             #   floating widget window (widget.html) + state model
+│       │   ├── styles/theme.css    #   design tokens (dark-first)
+│       │   └── lib/, hooks/        #   typed settings client + sync hook, formatting
 │       └── src-tauri/              # Tauri 2 shell
 │           ├── build.rs            #   declares app commands -> generated permissions
 │           ├── src/lib.rs          #   builder, plugins, startup sequence, shutdown
@@ -158,3 +164,8 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 **Decision:** `build.rs` declares every app command through `AppManifest::commands`, which generates `allow-*` permissions and makes Tauri enforce capabilities for app commands. Each window has its own capability (`dashboard.json`, `widget.json`) listing only what it uses; `core:default` is not granted. Plugin commands are not granted to any window.
 **Why:** Least privilege: the widget can drag, expand, hide itself and open the dashboard, but cannot change other preferences or register autostart. A frontend test checks that every command the client calls is declared in `build.rs`.
+
+### AD-9: The UI reads activity through a `DataSource`; preview data is isolated
+
+**Decision:** Screens and the widget read agent activity only through `DataProvider`, which loads a `DataSource` (`src/data/source.ts`). Until the event engine is connected, the composition roots (`main.tsx`, `widget/main.tsx`) pass the preview source from `src/mocks/`, and the top bar shows a "Preview data" badge whenever `source.kind === "preview"`. Desktop settings keep using the real Tauri commands.
+**Why:** The full interface can be built and reviewed before the backend exists, without fabricated data leaking into production modules. Replacing the preview source with a live one is a change to the two entry points only. The preview source can simulate loading, empty, disconnected and error states so each is designed and tested.

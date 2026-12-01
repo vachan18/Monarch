@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "../styles/theme.css";
 
 /* The widget window is transparent; only the rounded card is painted. */
 html,

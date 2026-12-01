@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Complete dashboard interface on preview data: Overview, Agent monitor (session list + detail with event stream), Activity timeline (search and agent/event/project filters, grouped by day), Projects, Analytics (stacked active-time chart with keyboard-accessible tooltips and table view, time per agent, most used tools), Notifications center (filter, mark read/unread, dismiss) and Settings.
+- Floating widget redesign with compact, expanded and attention-required states, previewed in Settings. DevPulse never offers to approve agent actions; the attention state points the user back to the agent.
+- Dark-first design system: tokens in `styles/theme.css`, bundled Inter and JetBrains Mono (Fontsource, CSP-safe), shadcn/ui-style primitives on Radix, Lucide icons and Motion transitions that respect reduced motion.
+- `DataSource` boundary with an isolated preview source (`src/mocks`) that simulates active, empty, loading, disconnected and error states; the UI labels preview data.
+- Keyboard navigation: skip link, Ctrl+1…7 screen shortcuts, visible focus rings and accessible names throughout.
 - Desktop foundation (Phase 1): dashboard window and a compact, transparent, draggable floating widget (expand/collapse, optional always-on-top) whose position is restored across restarts and kept on a connected monitor.
 - System tray: open dashboard, show/hide widget, widget always-on-top, notifications preference, launch on Windows startup, exit. Closing or minimizing the dashboard keeps DevPulse running in the tray.
 - Launch on Windows startup (`tauri-plugin-autostart`); autostarted instances open in the tray only. A second launch focuses the running instance (`tauri-plugin-single-instance`).
@@ -25,3 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions workflows: CI (frontend, backend, security & quality), Windows build, CodeQL, dependency review.
 - Dependabot configuration for npm, Cargo and GitHub Actions.
 - Contribution guide, security policy, PR and issue templates.
+
+### Changed
+
+- The dashboard settings view moved into the new Settings screen; desktop switches still use the backend commands.
