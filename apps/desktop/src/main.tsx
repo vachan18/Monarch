@@ -1,7 +1,10 @@
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
 import "./index.css";
+// Activity uses the preview source until the event engine (Phase 2) is connected.
+import { PreviewApp } from "./mocks/PreviewApp";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -10,6 +13,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <PreviewApp />
   </StrictMode>,
 );

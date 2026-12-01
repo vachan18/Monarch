@@ -1,0 +1,102 @@
+/*
+ * DevPulse design tokens (dark-first). Shared by the dashboard and widget entry points.
+ * Fonts are bundled through Fontsource (imported in each entry) because the Tauri CSP
+ * only allows same-origin resources.
+ */
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+
+  /* Surfaces */
+  --color-canvas: #0b0d12;
+  --color-surface: #151923;
+  --color-elevated: #242b38;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+
+  /* Text inks (contrast-checked against surface) */
+  --color-fg: #e7e9ef;
+  --color-muted: #9aa2b5;
+  --color-subtle: #6b7387;
+
+  /* Accent & status */
+  --color-accent: #8b5cf6;
+  --color-accent-strong: #a78bfa;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+
+  /* Agent identity (validated categorical palette, dark surface) */
+  --color-agent-claude: #db7a50;
+  --color-agent-antigravity: #1aae9c;
+  --color-agent-vscode: #6e8df2;
+
+  --radius-card: 14px;
+
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+  }
+
+  ::selection {
+    background: rgb(139 92 246 / 0.35);
+  }
+
+  /* Quiet, thin scrollbars that match the dark surfaces. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-strong);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility glass {
+  background: rgb(21 25 35 / 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--color-line);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
