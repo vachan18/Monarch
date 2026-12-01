@@ -8,7 +8,7 @@
 
 **DevPulse AI** is an intelligent Windows desktop monitoring assistant for AI-assisted development. It watches activity from **Claude Code**, **Google Antigravity** and **VS Code / GitHub Copilot** and surfaces what matters — sessions waiting for input, finished tasks, errors — in one place.
 
-> **Status: Phase 0 — repository foundation.** The toolchain, CI and project structure are in place. Application features have not been implemented yet.
+> **Status: project foundation.** The toolchain, CI, workspace crates, shared event schema and SQLite database with migrations are in place. Agent integrations and monitoring features have not been implemented yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Technology stack
 
@@ -17,7 +17,7 @@
 | Desktop shell    | [Tauri 2](https://v2.tauri.app/) (Rust, WebView2)         |
 | UI               | React 19 + TypeScript, Vite, Tailwind CSS 4               |
 | Backend          | Rust (stable, pinned in `rust-toolchain.toml`)            |
-| Storage          | SQLite (planned — added with the persistence layer)       |
+| Storage          | SQLite via sqlx (bundled, WAL, embedded migrations)       |
 | Editor extension | VS Code extension (TypeScript)                            |
 | Tooling          | pnpm workspace, Cargo workspace, ESLint, Prettier, Vitest |
 | CI               | GitHub Actions, Dependabot, CodeQL                        |
@@ -29,20 +29,23 @@ devpulse-ai/
 ├── apps/
 │   └── desktop/                 # Tauri desktop application
 │       ├── src/                 # React + TypeScript frontend
-│       ├── src-tauri/           # Rust backend (Cargo workspace member)
+│       ├── src-tauri/           # Rust desktop shell (startup, config, app state)
 │       │   ├── capabilities/    # Tauri permission sets (least privilege)
 │       │   ├── icons/           # Application icons
-│       │   ├── src/             # main.rs, lib.rs
+│       │   ├── src/             # main.rs, lib.rs, config.rs
 │       │   └── tauri.conf.json
 │       ├── index.html
 │       └── vite.config.ts       # Vite + Vitest config
+├── crates/
+│   ├── devpulse-events/         # Normalized agent event model + validation (Rust)
+│   └── devpulse-storage/        # SQLite access + migrations/
+├── packages/
+│   └── event-schema/            # Normalized agent event model (TypeScript) + shared contract
 ├── extensions/
 │   └── vscode/                  # VS Code extension
-├── .github/
-│   ├── workflows/               # ci, build-windows, codeql, dependency-review
-│   ├── ISSUE_TEMPLATE/
-│   ├── PULL_REQUEST_TEMPLATE.md
-│   └── dependabot.yml
+├── docs/                        # ARCHITECTURE.md, EVENT_SCHEMA.md
+├── .github/                     # Workflows, templates, Dependabot
+├── .env.example                 # Documented environment variables
 ├── Cargo.toml / Cargo.lock      # Rust workspace
 ├── package.json / pnpm-lock.yaml / pnpm-workspace.yaml
 ├── rust-toolchain.toml / .nvmrc # Pinned toolchains
@@ -83,17 +86,29 @@ rustup toolchain install   # installs the toolchain from rust-toolchain.toml
 | `pnpm lint` / `pnpm lint:fix`                                          | ESLint                                                         |
 | `pnpm typecheck`                                                       | TypeScript type checking for all packages                      |
 | `pnpm format` / `pnpm format:check`                                    | Prettier                                                       |
+| `pnpm check`                                                           | All JS/TS checks: lint, typecheck, test, format check          |
+| `pnpm check:rust`                                                      | All Rust checks: fmt, clippy (`-D warnings`), test             |
 | `cargo fmt --all`                                                      | Format Rust code                                               |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | Rust lints                                                     |
+
+## Configuration
+
+The desktop backend reads optional `DEVPULSE_*` environment variables (data directory, log filter). They are documented in [`.env.example`](.env.example). DevPulse does not load `.env` files; set variables in your shell:
+
+```powershell
+$env:DEVPULSE_LOG = "debug"; pnpm dev
+```
+
+By default, the database is stored at `%APPDATA%\com.devpulseai.desktop\devpulse.db`.
 
 ## Testing
 
 ```powershell
 pnpm test        # frontend unit tests (Vitest)
-cargo test       # Rust unit tests
+cargo test       # Rust unit and integration tests
 ```
 
-Current coverage is intentionally minimal: one frontend smoke test confirms that the test toolchain works, and there are no Rust tests yet. Real tests arrive with features. The CI test steps already run, so adding a test file is enough for it to be enforced.
+Current coverage: event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations and constraints (in-memory and file-backed SQLite), environment configuration parsing, and a frontend smoke test.
 
 ## Continuous integration
 
@@ -134,8 +149,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended bra
 ## Roadmap
 
 - [x] **Phase 0 — Foundation:** monorepo, toolchains, CI/CD quality gates, security automation
-- [ ] **Phase 1 — Desktop foundation:** app shell, system tray, settings, SQLite persistence layer
-- [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage
+- [ ] **Phase 1 — Desktop foundation:** app shell, system tray, settings, SQLite persistence layer _(database, migrations and config done)_
+- [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage _(event model done)_
 - [ ] **Phase 3 — Claude Code integration:** session and hook events
 - [ ] **Phase 4 — VS Code / GitHub Copilot integration:** extension ↔ desktop bridge
 - [ ] **Phase 5 — Google Antigravity integration**

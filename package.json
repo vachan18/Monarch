@@ -1,7 +1,7 @@
 {
   "name": "devpulse-ai",
   "private": true,
-  "description": "DevPulse AI monorepo: Tauri 2 desktop app and VS Code extension.",
+  "description": "DevPulse AI monorepo: Tauri 2 desktop app, shared event schema, Rust crates and VS Code extension.",
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "engines": {
@@ -17,7 +17,9 @@
     "test": "pnpm -r --if-present test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "tauri": "pnpm --filter @devpulse/desktop tauri"
+    "tauri": "pnpm --filter @devpulse/desktop tauri",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm format:check",
+    "check:rust": "cargo fmt --all --check && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings && cargo test --locked --workspace --all-features"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
