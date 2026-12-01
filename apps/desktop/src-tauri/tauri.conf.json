@@ -10,18 +10,10 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "DevPulse AI",
-        "width": 1100,
-        "height": 720,
-        "minWidth": 800,
-        "minHeight": 500
-      }
-    ],
+    "windows": [],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'",
+      "capabilities": ["dashboard", "widget"]
     }
   },
   "bundle": {

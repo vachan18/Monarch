@@ -4,7 +4,7 @@
 //! into the binary at compile time. Queries are added alongside the features that need them.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sqlx::SqlitePool;
 use sqlx::migrate::{MigrateError, Migrator};
@@ -24,6 +24,8 @@ pub enum StorageError {
     Open(#[source] sqlx::Error),
     #[error("failed to apply database migrations: {0}")]
     Migrate(#[from] MigrateError),
+    #[error("database query failed: {0}")]
+    Query(#[from] sqlx::Error),
 }
 
 /// Handle to the DevPulse database. Cheap to clone; clones share one connection pool.
@@ -87,10 +89,49 @@ impl Database {
         Ok(Self { pool })
     }
 
+    /// Returns the stored value of the application setting `key`, if any.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StorageError::Query`] if the query fails.
+    pub async fn get_setting(&self, key: &str) -> Result<Option<String>, StorageError> {
+        let value: Option<String> =
+            sqlx::query_scalar("SELECT value FROM app_settings WHERE key = ?")
+                .bind(key)
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(value)
+    }
+
+    /// Inserts or replaces the application setting `key`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StorageError::Query`] if the query fails.
+    pub async fn set_setting(&self, key: &str, value: &str) -> Result<(), StorageError> {
+        sqlx::query(
+            "INSERT INTO app_settings (key, value, updated_at_ms) VALUES (?, ?, ?)              ON CONFLICT (key) DO UPDATE SET              value = excluded.value, updated_at_ms = excluded.updated_at_ms",
+        )
+        .bind(key)
+        .bind(value)
+        .bind(now_ms())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     /// Waits for in-flight queries and closes all connections, checkpointing the WAL.
     pub async fn close(&self) {
         self.pool.close().await;
     }
+}
+
+/// Milliseconds since the Unix epoch; 0 if the system clock is before 1970.
+fn now_ms() -> i64 {
+    let elapsed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]
@@ -135,7 +176,10 @@ mod tests {
     #[tokio::test]
     async fn migrations_create_the_schema() {
         let db = Database::open_in_memory().await.expect("open");
-        assert_eq!(table_names(&db).await, ["events", "sessions"]);
+        assert_eq!(
+            table_names(&db).await,
+            ["app_settings", "events", "sessions"]
+        );
     }
 
     #[tokio::test]
@@ -173,12 +217,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn settings_round_trip_and_overwrite() {
+        let db = Database::open_in_memory().await.expect("open");
+        assert_eq!(db.get_setting("desktop").await.expect("get"), None);
+
+        db.set_setting("desktop", r#"{"a":1}"#)
+            .await
+            .expect("insert");
+        db.set_setting("desktop", r#"{"a":2}"#)
+            .await
+            .expect("update");
+        db.set_setting("other", "x").await.expect("insert other");
+
+        assert_eq!(
+            db.get_setting("desktop").await.expect("get").as_deref(),
+            Some(r#"{"a":2}"#)
+        );
+        assert_eq!(
+            db.get_setting("other").await.expect("get").as_deref(),
+            Some("x")
+        );
+    }
+
+    #[tokio::test]
     async fn file_database_persists_and_reopens() {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("devpulse.db");
 
         let db = Database::open(&path).await.expect("first open");
         insert_session(&db, "s1").await;
+        db.set_setting("desktop", "{}").await.expect("set setting");
         db.close().await;
 
         // Reopening must not re-run applied migrations or lose data.
@@ -188,6 +256,10 @@ mod tests {
             .await
             .expect("count");
         assert_eq!(sessions, 1);
+        assert_eq!(
+            db.get_setting("desktop").await.expect("get").as_deref(),
+            Some("{}")
+        );
 
         let journal_mode: String = sqlx::query_scalar("PRAGMA journal_mode")
             .fetch_one(&db.pool)

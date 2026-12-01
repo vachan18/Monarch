@@ -32,10 +32,20 @@ devpulse-ai/
 ├── apps/
 │   └── desktop/
 │       ├── src/                    # React + TypeScript UI (Vite, Tailwind CSS)
-│       └── src-tauri/              # Tauri 2 shell: startup, config, app state
-│           ├── src/lib.rs          #   builder, startup sequence, shutdown
+│       │   ├── App.tsx, dashboard/ #   dashboard window (index.html)
+│       │   ├── widget/             #   floating widget window (widget.html)
+│       │   └── lib/, hooks/        #   typed settings client + sync hook
+│       └── src-tauri/              # Tauri 2 shell
+│           ├── build.rs            #   declares app commands -> generated permissions
+│           ├── src/lib.rs          #   builder, plugins, startup sequence, shutdown
+│           ├── src/windows.rs      #   dashboard + widget creation, close/minimize to tray
+│           ├── src/placement.rs    #   multi-monitor widget placement (pure, unit tested)
+│           ├── src/tray.rs         #   tray icon and menu
+│           ├── src/settings.rs     #   persisted desktop preferences, debounced writer
+│           ├── src/actions.rs      #   shared actions used by tray and commands
+│           ├── src/commands.rs     #   frontend-callable commands
 │           ├── src/config.rs       #   environment configuration
-│           └── capabilities/       #   webview permissions (least privilege)
+│           └── capabilities/       #   per-window permissions (least privilege)
 ├── crates/
 │   ├── devpulse-events/            # Normalized event model + validation (Rust)
 │   └── devpulse-storage/           # SQLite access + embedded migrations
@@ -67,8 +77,19 @@ Startup sequence (`lib.rs`):
 3. Initialize logging (`tracing`, filter from `DEVPULSE_LOG`).
 4. Create the data directory and open the database. Pending migrations are applied.
 5. Register the `Database` handle as Tauri managed state.
+6. Load desktop settings and start the debounced settings writer.
+7. Create the dashboard (hidden when started with `--autostart`), the floating widget and the tray icon.
 
-On exit, the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
+Plugins: `tauri-plugin-single-instance` (registered first) forwards a second launch to the running instance, which shows the dashboard. `tauri-plugin-autostart` manages the per-user `Run` registry entry with the `--autostart` argument.
+
+**Windows.** Both windows are created once and then only shown or hidden.
+
+- Dashboard (`main`): closing or minimizing it hides it to the tray. Tray left-click or "Open dashboard" restores and focuses it.
+- Widget (`widget`): undecorated, transparent, no taskbar entry, not resizable; 320×64 collapsed, 320×280 expanded. Always-on-top is a setting. Dragging uses `data-tauri-drag-region`. Its position is saved in physical pixels; on startup, show and expand it is re-validated against the current monitors' work areas (`placement.rs`): it stays on the monitor it overlaps most and is pulled fully on screen, or moves to the primary monitor's bottom-right corner if its monitor is gone.
+
+**State sync.** Tray and frontend commands call the same functions (`actions.rs`). Each change updates the settings, applies it to the windows, re-syncs the tray check marks and emits `settings-changed` to all windows.
+
+**Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
 
 ### Event model (`crates/devpulse-events`, `packages/event-schema`)
 
@@ -79,18 +100,19 @@ One provider-independent `AgentEvent` shape, defined in Rust and TypeScript. See
 - SQLite via `sqlx` (bundled SQLite, async on Tokio). WAL journal, `synchronous=NORMAL`, foreign keys on, 5 s busy timeout, pool of 4 connections.
 - Migrations in `migrations/` are embedded at compile time and applied on open. They are append-only: sqlx checksums applied migrations and refuses to start if one was edited.
 - Initial schema: `sessions` (key `(agent, session_id)`) and `events` (unique `(agent, event_id)` for de-duplication, cascading delete with its session). Tables are `STRICT`.
+- `app_settings`: key/value store of JSON documents. The desktop shell stores its preferences under `desktop.preferences`.
 - Queries use bound parameters only. Query APIs are added with the features that need them.
 
 ### Planned components
 
-| Component                   | Phase | Notes                                                                         |
-| --------------------------- | ----- | ----------------------------------------------------------------------------- |
-| Event engine                | 2     | Validates, de-duplicates, persists and fans out events to the UI              |
-| Local ingestion endpoint    | 2     | HTTP/WebSocket bound to `127.0.0.1`, per-install auth token, payload limits   |
-| Claude Code adapter         | 3     | Official Claude Code hooks; existing user hook config is preserved            |
-| VS Code / Copilot adapter   | 4     | Documented VS Code Extension APIs only; no private Copilot APIs               |
-| Antigravity adapter         | 5     | Documented Antigravity hooks                                                  |
-| Tray, widget, notifications | 1, 6  | Tauri plugins added with least-privilege capabilities when each feature lands |
+| Component                 | Phase | Notes                                                                       |
+| ------------------------- | ----- | --------------------------------------------------------------------------- |
+| Event engine              | 2     | Validates, de-duplicates, persists and fans out events to the UI            |
+| Local ingestion endpoint  | 2     | HTTP/WebSocket bound to `127.0.0.1`, per-install auth token, payload limits |
+| Claude Code adapter       | 3     | Official Claude Code hooks; existing user hook config is preserved          |
+| VS Code / Copilot adapter | 4     | Documented VS Code Extension APIs only; no private Copilot APIs             |
+| Antigravity adapter       | 5     | Documented Antigravity hooks                                                |
+| Desktop notifications     | 6     | The tray/dashboard preference exists; delivery is not implemented yet       |
 
 ## Architectural decisions
 
@@ -126,3 +148,13 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 **Decision:** `AgentEvent::validate` enforces size limits, non-blank identifiers and no control characters. Unknown JSON fields are rejected.
 **Why:** Every ingestion path (hooks, extension, future sources) gets the same guarantees. Bounded fields keep the database and UI safe from oversized or malformed input.
+
+### AD-7: Windows created in Rust; desktop settings as one JSON document
+
+**Decision:** The dashboard and widget are built in `windows.rs`, not in `tauri.conf.json`. Desktop preferences are a single `serde(default)` JSON document in `app_settings`, written by a debounced background task and flushed on exit. The OS registry, not the settings table, is the source of truth for launch on startup.
+**Why:** The widget must be positioned in physical pixels before it becomes visible (no flash, correct on mixed-DPI setups). One tolerant document lets fields be added without migrations, and debouncing turns a drag (many `Moved` events per second) into a single write. The user can disable startup entries in Task Manager, so DevPulse reads the real state.
+
+### AD-8: App commands are access-controlled per window
+
+**Decision:** `build.rs` declares every app command through `AppManifest::commands`, which generates `allow-*` permissions and makes Tauri enforce capabilities for app commands. Each window has its own capability (`dashboard.json`, `widget.json`) listing only what it uses; `core:default` is not granted. Plugin commands are not granted to any window.
+**Why:** Least privilege: the widget can drag, expand, hide itself and open the dashboard, but cannot change other preferences or register autostart. A frontend test checks that every command the client calls is declared in `build.rs`.

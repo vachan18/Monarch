@@ -1,7 +1,23 @@
+import { useCallback } from "react";
+import { DashboardView, type SettingKey } from "./dashboard/DashboardView";
+import { useDesktopSettings } from "./hooks/useDesktopSettings";
+import type { DesktopSettings, SettingsClient } from "./lib/settings";
+
+type Setter = (client: SettingsClient, value: boolean) => Promise<DesktopSettings>;
+
+const SETTERS: Record<SettingKey, Setter> = {
+  widgetVisible: (client, value) => client.setWidgetVisible(value),
+  widgetAlwaysOnTop: (client, value) => client.setWidgetAlwaysOnTop(value),
+  notificationsEnabled: (client, value) => client.setNotificationsEnabled(value),
+  launchOnStartup: (client, value) => client.setLaunchOnStartup(value),
+};
+
+/** Dashboard window. */
 export function App() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-100">
-      <h1 className="text-2xl font-semibold tracking-tight">DevPulse AI</h1>
-    </main>
+  const { state, run } = useDesktopSettings();
+  const onChange = useCallback(
+    (key: SettingKey, value: boolean) => run((client) => SETTERS[key](client, value)),
+    [run],
   );
+  return <DashboardView state={state} onChange={onChange} />;
 }

@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dashboard",
+  "description": "Dashboard window: read settings, listen for changes and change preferences. No window, shell, filesystem or other plugin permissions.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-get-settings",
+    "allow-set-widget-visible",
+    "allow-set-widget-always-on-top",
+    "allow-set-notifications-enabled",
+    "allow-set-launch-on-startup"
+  ]
+}

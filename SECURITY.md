@@ -23,4 +23,4 @@ You can expect an acknowledgement within 5 business days. We will keep you infor
 - Secrets, `.env` files, certificates and credentials are never committed. CI requires no secrets.
 - GitHub Actions use least-privilege `permissions`, do not persist checkout credentials, and are pinned to full commit SHAs.
 - Dependencies are monitored by Dependabot, `pnpm audit` and `cargo audit` (RustSec) on every CI run. CodeQL and dependency review run when GitHub Code Security is available.
-- Tauri capabilities grant the desktop webview only the permissions it needs, under a restrictive Content Security Policy.
+- Tauri capabilities grant each desktop window only the permissions it needs, under a restrictive Content Security Policy. App commands are declared in `build.rs`, so Tauri rejects any command a window's capability does not grant. No window has shell, filesystem, HTTP or process permissions; plugin commands (autostart, single instance) are called only from Rust.

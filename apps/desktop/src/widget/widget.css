@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* The widget window is transparent; only the rounded card is painted. */
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
