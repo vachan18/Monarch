@@ -17,11 +17,13 @@ Understand → Analyze → Plan → Implement → Test → Fix → Verify → De
 DevPulse AI is a local-first Windows desktop application that monitors AI coding agents and provides real-time activity updates through a floating widget, system tray, notifications, sound, voice and AI summaries.
 
 **Initial integrations:**
+
 - Claude Code.
 - Google Antigravity.
 - VS Code / GitHub Copilot.
 
 **Technology stack:**
+
 - Desktop: Tauri 2.
 - Frontend: React, TypeScript, Vite.
 - UI: Tailwind CSS, shadcn/ui, Motion, Lucide.
@@ -53,6 +55,7 @@ Do not ask unnecessary questions when requirements are clear. Make reasonable en
 Write clean, modular, maintainable and production-quality code.
 
 **React / TypeScript:**
+
 - Use strict TypeScript.
 - Avoid unnecessary `any`.
 - Build reusable components.
@@ -61,6 +64,7 @@ Write clean, modular, maintainable and production-quality code.
 - Prevent memory leaks and unnecessary re-renders.
 
 **Rust:**
+
 - Follow ownership and borrowing principles.
 - Use proper error handling.
 - Avoid unnecessary cloning, blocking operations and excessive `unwrap()`.
@@ -68,12 +72,14 @@ Write clean, modular, maintainable and production-quality code.
 - Avoid unsafe code unless justified.
 
 **Database:**
+
 - Use migrations and parameterized queries.
 - Preserve existing data.
 - Maintain data consistency.
 - Add indexes when appropriate.
 
 **Architecture:**
+
 - Maintain separation of concerns.
 - Keep agent integrations independent.
 - Use a shared normalized event schema.
@@ -124,17 +130,20 @@ Testing is mandatory after every meaningful implementation.
 Run applicable checks:
 
 **Frontend:**
+
 - ESLint.
 - TypeScript type checking.
 - Unit and component tests.
 - Production build.
 
 **Rust:**
+
 - `cargo fmt --check`
 - `cargo clippy --all-targets --all-features -- -D warnings`
 - `cargo test`
 
 **Integration and E2E:**
+
 - Event ingestion and normalization.
 - Session tracking.
 - Database persistence.
@@ -165,6 +174,7 @@ Clearly report tests that are blocked or unavailable.
 DevPulse must remain lightweight while running in the background.
 
 Prioritize:
+
 - Low CPU and memory usage.
 - Efficient asynchronous processing.
 - Proper resource cleanup.
@@ -174,6 +184,7 @@ Prioritize:
 - AI processing only when useful.
 
 **Token efficiency:**
+
 - Inspect only relevant files.
 - Avoid repeatedly reading unchanged files.
 - Avoid unnecessary explanations.
@@ -189,12 +200,14 @@ Never sacrifice correctness, security or testing to save tokens.
 Use professional Git practices.
 
 Branch naming:
+
 - `feature/<name>`
 - `fix/<name>`
 - `refactor/<name>`
 - `docs/<name>`
 
 Conventional commits:
+
 - `feat:`
 - `fix:`
 - `refactor:`
@@ -204,6 +217,7 @@ Conventional commits:
 - `security:`
 
 Rules:
+
 - Check Git status before modifications.
 - Never overwrite unrelated user changes.
 - Never discard uncommitted changes.
@@ -244,11 +258,13 @@ Use this structure:
 One or two sentences describing what was implemented.
 
 **Changes**
+
 - Important changes made.
 - Relevant modules or functionality added.
 - Important fixes.
 
 **Testing**
+
 - Tests and checks actually executed.
 - Their results.
 
@@ -300,6 +316,7 @@ Do not implement future-phase features prematurely.
 Before starting a phase, inspect previous deliverables and outstanding issues.
 
 After completing a phase:
+
 - Run relevant tests.
 - Fix discovered bugs.
 - Verify existing integrations.
