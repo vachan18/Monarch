@@ -1,0 +1,147 @@
+# DevPulse AI
+
+[![CI](https://github.com/vachan18/devpulse-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/ci.yml)
+[![Windows Build](https://github.com/vachan18/devpulse-ai/actions/workflows/build-windows.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/build-windows.yml)
+[![CodeQL](https://github.com/vachan18/devpulse-ai/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/vachan18/devpulse-ai/actions/workflows/codeql.yml)
+
+> Badges render only for signed-in collaborators while the repository is private.
+
+**DevPulse AI** is an intelligent Windows desktop monitoring assistant for AI-assisted development. It watches activity from **Claude Code**, **Google Antigravity** and **VS Code / GitHub Copilot** and surfaces what matters — sessions waiting for input, finished tasks, errors — in one place.
+
+> **Status: Phase 0 — repository foundation.** The toolchain, CI and project structure are in place. Application features have not been implemented yet.
+
+## Technology stack
+
+| Layer            | Technology                                                |
+| ---------------- | --------------------------------------------------------- |
+| Desktop shell    | [Tauri 2](https://v2.tauri.app/) (Rust, WebView2)         |
+| UI               | React 19 + TypeScript, Vite, Tailwind CSS 4               |
+| Backend          | Rust (stable, pinned in `rust-toolchain.toml`)            |
+| Storage          | SQLite (planned — added with the persistence layer)       |
+| Editor extension | VS Code extension (TypeScript)                            |
+| Tooling          | pnpm workspace, Cargo workspace, ESLint, Prettier, Vitest |
+| CI               | GitHub Actions, Dependabot, CodeQL                        |
+
+## Repository structure
+
+```text
+devpulse-ai/
+├── apps/
+│   └── desktop/                 # Tauri desktop application
+│       ├── src/                 # React + TypeScript frontend
+│       ├── src-tauri/           # Rust backend (Cargo workspace member)
+│       │   ├── capabilities/    # Tauri permission sets (least privilege)
+│       │   ├── icons/           # Application icons
+│       │   ├── src/             # main.rs, lib.rs
+│       │   └── tauri.conf.json
+│       ├── index.html
+│       └── vite.config.ts       # Vite + Vitest config
+├── extensions/
+│   └── vscode/                  # VS Code extension
+├── .github/
+│   ├── workflows/               # ci, build-windows, codeql, dependency-review
+│   ├── ISSUE_TEMPLATE/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── dependabot.yml
+├── Cargo.toml / Cargo.lock      # Rust workspace
+├── package.json / pnpm-lock.yaml / pnpm-workspace.yaml
+├── rust-toolchain.toml / .nvmrc # Pinned toolchains
+└── eslint.config.js / .prettierrc / .editorconfig
+```
+
+## Prerequisites
+
+| Tool                                                                                    | Version               | Notes                                                                 |
+| --------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------- |
+| Windows                                                                                 | 10 / 11               | Primary target platform                                               |
+| [Node.js](https://nodejs.org/)                                                          | 24 LTS (see `.nvmrc`) | `nvm use` / `fnm use`                                                 |
+| [pnpm](https://pnpm.io/)                                                                | 10.x                  | `corepack enable` picks the version from `package.json`               |
+| [Rust](https://rustup.rs/)                                                              | via rustup            | `rust-toolchain.toml` installs the pinned version automatically       |
+| [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) | latest                | Workload **Desktop development with C++** (MSVC linker + Windows SDK) |
+| [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)                    | evergreen             | Preinstalled on Windows 11                                            |
+
+See the [Tauri prerequisites guide](https://v2.tauri.app/start/prerequisites/) for details.
+
+## Installation
+
+```powershell
+git clone https://github.com/vachan18/devpulse-ai.git
+cd devpulse-ai
+corepack enable
+pnpm install
+rustup toolchain install   # installs the toolchain from rust-toolchain.toml
+```
+
+## Development commands
+
+| Command                                                                | Description                                                    |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `pnpm dev`                                                             | Run the desktop app with hot reload (`tauri dev`)              |
+| `pnpm --filter @devpulse/desktop dev`                                  | Run the frontend only in a browser (port 1420)                 |
+| `pnpm build`                                                           | Build all JS/TS packages (desktop frontend, VS Code extension) |
+| `pnpm tauri build`                                                     | Build the release desktop app and Windows installers           |
+| `pnpm lint` / `pnpm lint:fix`                                          | ESLint                                                         |
+| `pnpm typecheck`                                                       | TypeScript type checking for all packages                      |
+| `pnpm format` / `pnpm format:check`                                    | Prettier                                                       |
+| `cargo fmt --all`                                                      | Format Rust code                                               |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | Rust lints                                                     |
+
+## Testing
+
+```powershell
+pnpm test        # frontend unit tests (Vitest)
+cargo test       # Rust unit tests
+```
+
+Current coverage is intentionally minimal: one frontend smoke test confirms that the test toolchain works, and there are no Rust tests yet. Real tests arrive with features. The CI test steps already run, so adding a test file is enough for it to be enforced.
+
+## Continuous integration
+
+| Workflow                                                           | Trigger                                            | What it does                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`ci.yml`](.github/workflows/ci.yml)                               | push/PR to `main`, manual                          | **Frontend:** frozen-lockfile install, ESLint, typecheck, Vitest, production build. **Backend:** `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`. **Security & quality:** pnpm + Cargo lockfile validation, Prettier check, `pnpm audit`, `cargo audit`. **CI passed:** single aggregate check for branch protection. |
+| [`build-windows.yml`](.github/workflows/build-windows.yml)         | push/PR to `main` touching the desktop app, manual | Builds the Tauri release executable on `windows-latest`, validates it and uploads it as an artifact. Installers (NSIS/MSI) are opt-in.                                                                                                                                                                                              |
+| [`codeql.yml`](.github/workflows/codeql.yml)                       | push/PR to `main`, weekly, manual                  | CodeQL analysis for Actions, JavaScript/TypeScript and Rust.                                                                                                                                                                                                                                                                        |
+| [`dependency-review.yml`](.github/workflows/dependency-review.yml) | PR to `main`                                       | Blocks PRs that introduce dependencies with known high/critical vulnerabilities.                                                                                                                                                                                                                                                    |
+
+Design choices:
+
+- **Least privilege:** every workflow defaults to `contents: read` and does not persist checkout credentials. No secrets are required.
+- **Pinned actions:** every action is pinned to a full commit SHA; Dependabot keeps the pins up to date.
+- **No duplicate runs:** pushes run only on `main`; PRs run once per head commit, and newer pushes cancel outdated PR runs.
+- **Caching:** pnpm store via `actions/setup-node`, Cargo via `Swatinem/rust-cache` (written only from `main`).
+
+### Staged switches (repository variables)
+
+Set these under **Settings → Secrets and variables → Actions → Variables**:
+
+| Variable                                 | Effect                                                                        |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `DEVPULSE_BUILD_INSTALLERS=true`         | `build-windows.yml` also produces and uploads NSIS/MSI installers             |
+| `DEVPULSE_ENABLE_CODEQL=true`            | Run CodeQL on a private repository (requires GitHub Code Security)            |
+| `DEVPULSE_ENABLE_DEPENDENCY_REVIEW=true` | Run dependency review on a private repository (requires GitHub Code Security) |
+
+CodeQL and dependency review are free for public repositories and run automatically there. On a private repository without Code Security they are **skipped, not failed**, and the free `pnpm audit` / `cargo audit` steps plus Dependabot alerts still cover vulnerable dependencies.
+
+## Branching and contributions
+
+- `main` is the stable, always-green default branch. Never push to it directly.
+- Work on short-lived branches: `feature/event-engine`, `fix/notification-handler`, `docs/architecture`.
+- Merge through pull requests with green CI, using [Conventional Commits](https://www.conventionalcommits.org/).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended branch protection, and [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+
+## Roadmap
+
+- [x] **Phase 0 — Foundation:** monorepo, toolchains, CI/CD quality gates, security automation
+- [ ] **Phase 1 — Desktop foundation:** app shell, system tray, settings, SQLite persistence layer
+- [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage
+- [ ] **Phase 3 — Claude Code integration:** session and hook events
+- [ ] **Phase 4 — VS Code / GitHub Copilot integration:** extension ↔ desktop bridge
+- [ ] **Phase 5 — Google Antigravity integration**
+- [ ] **Phase 6 — Intelligent notifications and insights**
+- [ ] **Phase 7 — Signed installers and release pipeline**
+
+## License
+
+[MIT](LICENSE)

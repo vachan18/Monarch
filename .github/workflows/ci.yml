@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: jobs only read the repository.
+permissions:
+  contents: read
+
+# One run per branch/PR; a new push to a PR cancels the outdated run. Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # Tauri's Linux backend links these system libraries; required for clippy/test on ubuntu runners.
+  TAURI_LINUX_DEPS: >-
+    libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+
+jobs:
+  frontend:
+    name: Frontend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: |
+          pnpm install --frozen-lockfile || {
+            echo "::error title=Lockfile out of date::pnpm-lock.yaml does not match package.json. Run 'pnpm install' locally and commit pnpm-lock.yaml."
+            exit 1
+          }
+
+      - name: ESLint
+        run: pnpm lint
+
+      - name: TypeScript type check
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
+  backend:
+    name: Backend (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $TAURI_LINUX_DEPS
+
+      - name: Install Rust toolchain (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustc --version
+          cargo --version
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: backend
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo fmt --check
+        run: |
+          cargo fmt --all --check || {
+            echo "::error title=Rust formatting::Code is not rustfmt-formatted. Run 'cargo fmt --all' and commit."
+            exit 1
+          }
+
+      - name: cargo clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+
+      - name: cargo test
+        run: cargo test --locked --workspace --all-features
+
+  security:
+    name: Security & quality (lockfiles, formatting, audits)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Validate pnpm lockfile
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts || {
+            echo "::error title=Lockfile out of date::pnpm-lock.yaml does not match package.json. Run 'pnpm install' and commit."
+            exit 1
+          }
+
+      - name: Install Rust toolchain (from rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Validate Cargo.lock
+        run: |
+          cargo metadata --locked --format-version 1 > /dev/null || {
+            echo "::error title=Cargo.lock out of date::Cargo.lock does not match Cargo.toml. Run 'cargo generate-lockfile' (or any cargo build) and commit Cargo.lock."
+            exit 1
+          }
+
+      - name: Prettier format check
+        run: |
+          pnpm format:check || {
+            echo "::error title=Formatting::Files are not Prettier-formatted. Run 'pnpm format' and commit."
+            exit 1
+          }
+
+      - name: npm dependency audit (high and critical)
+        run: pnpm audit --audit-level high
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-audit
+
+      - name: Rust dependency audit (RustSec)
+        run: cargo audit
+
+  # Single stable check name for branch protection, independent of how jobs are split later.
+  ci-success:
+    name: CI passed
+    if: always()
+    needs: [frontend, backend, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required jobs succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then
+              echo "::error title=CI failed::One or more required jobs did not succeed ($RESULTS)."
+              exit 1
+            fi
+          done

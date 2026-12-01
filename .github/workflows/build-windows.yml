@@ -1,0 +1,144 @@
+name: Windows Build
+
+# Staged approach:
+#   Stage 1 (default): build the frontend and the release desktop executable, validate it, upload it.
+#   Stage 2 (installers): also produce NSIS/MSI installers. Enable by setting the repository
+#   variable DEVPULSE_BUILD_INSTALLERS=true (Settings > Secrets and variables > Actions > Variables),
+#   or by ticking "Build installers" when running the workflow manually.
+# No code signing or release publishing happens here; that belongs in a future release workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/build-windows.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+    inputs:
+      installers:
+        description: "Build installers (NSIS/MSI)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  BUILD_INSTALLERS: ${{ inputs.installers == true || vars.DEVPULSE_BUILD_INSTALLERS == 'true' }}
+
+jobs:
+  windows:
+    name: Windows build (Tauri)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install Node.js (version from .nvmrc)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install Rust toolchain (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: windows-release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop app (executable only)
+        if: env.BUILD_INSTALLERS != 'true'
+        working-directory: apps/desktop
+        run: pnpm exec tauri build --no-bundle -- --locked
+
+      - name: Build desktop app with installers
+        if: env.BUILD_INSTALLERS == 'true'
+        working-directory: apps/desktop
+        run: pnpm exec tauri build -- --locked
+
+      - name: Validate Windows executable
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "target/release/devpulse-desktop.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Output "::error title=Missing executable::Expected $exe after tauri build."
+            Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "target/release") -Filter *.exe | Format-Table Name, Length
+            exit 1
+          }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+            Write-Output "::error title=Invalid executable::$exe is not a valid PE (MZ) binary."
+            exit 1
+          }
+          $sizeMb = [math]::Round((Get-Item $exe).Length / 1MB, 2)
+          Write-Output "Executable OK: $exe ($sizeMb MB)"
+          "### Windows build`n- Executable: ``devpulse-desktop.exe`` ($sizeMb MB)`n- Installers: $env:BUILD_INSTALLERS" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Validate installers
+        if: env.BUILD_INSTALLERS == 'true'
+        run: |
+          $bundle = Join-Path $env:GITHUB_WORKSPACE "target/release/bundle"
+          $installers = Get-ChildItem $bundle -Recurse -Include *.msi, *-setup.exe
+          if (-not $installers) {
+            Write-Output "::error title=Missing installers::No .msi or NSIS setup .exe found under $bundle."
+            exit 1
+          }
+          $installers | Format-Table Name, Length
+
+      - name: Upload executable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: devpulse-desktop-windows-x64
+          path: target/release/devpulse-desktop.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload installers
+        if: env.BUILD_INSTALLERS == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: devpulse-desktop-windows-installers
+          path: |
+            target/release/bundle/msi/*.msi
+            target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14

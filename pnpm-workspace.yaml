@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - extensions/*
+
+# pnpm 10 blocks dependency lifecycle scripts by default. Allow-list explicitly if one is ever required.
+onlyBuiltDependencies: []

@@ -1,0 +1,6 @@
+# Pinned stable toolchain so new Clippy lints cannot break CI unexpectedly.
+# Bump deliberately in its own PR: change the version, run `cargo clippy` and `cargo fmt`, commit.
+[toolchain]
+channel = "1.100"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

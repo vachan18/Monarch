@@ -1,0 +1,57 @@
+version: 2
+
+updates:
+  # pnpm workspace (root, apps/desktop, extensions/vscode share one pnpm-lock.yaml)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencies, javascript]
+    groups:
+      tauri-js:
+        patterns: ["@tauri-apps/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      lint-format:
+        patterns:
+          ["eslint", "@eslint/*", "typescript-eslint", "eslint-plugin-*", "prettier", "globals"]
+      build-test:
+        patterns: ["vite", "@vitejs/*", "vitest", "tailwindcss", "@tailwindcss/*"]
+    ignore:
+      # @types/vscode must match the minimum VS Code version in extensions/vscode/package.json engines.
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Node type definitions follow the Node major in .nvmrc.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # Rust workspace
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    labels: [dependencies, rust]
+    groups:
+      tauri-rust:
+        patterns: ["tauri", "tauri-*"]
+
+  # GitHub Actions (keeps SHA pins current; comments track the version)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "ci(deps)"
+    labels: [dependencies, github-actions]
+    groups:
+      actions:
+        patterns: ["*"]
