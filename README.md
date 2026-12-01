@@ -28,13 +28,14 @@
 devpulse-ai/
 ├── apps/
 │   └── desktop/                 # Tauri desktop application
-│       ├── src/                 # React + TypeScript frontend
-│       ├── src-tauri/           # Rust desktop shell (startup, config, app state)
-│       │   ├── capabilities/    # Tauri permission sets (least privilege)
+│       ├── src/                 # React + TypeScript frontend (dashboard + widget)
+│       ├── src-tauri/           # Rust desktop shell (windows, tray, settings, startup)
+│       │   ├── capabilities/    # Per-window Tauri permission sets (least privilege)
 │       │   ├── icons/           # Application icons
-│       │   ├── src/             # main.rs, lib.rs, config.rs
+│       │   ├── src/             # lib.rs, windows.rs, tray.rs, settings.rs, ...
 │       │   └── tauri.conf.json
-│       ├── index.html
+│       ├── index.html           # Dashboard window entry
+│       ├── widget.html          # Floating widget window entry
 │       └── vite.config.ts       # Vite + Vitest config
 ├── crates/
 │   ├── devpulse-events/         # Normalized agent event model + validation (Rust)
@@ -101,6 +102,8 @@ $env:DEVPULSE_LOG = "debug"; pnpm dev
 
 By default, the database is stored at `%APPDATA%\com.devpulseai.desktop\devpulse.db`.
 
+Desktop preferences (floating widget visibility, position, size and always-on-top, notifications) are changed from the dashboard or the tray menu and stored in that database. **Launch on Windows startup** adds a per-user entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; toggling it during `pnpm dev` registers the development executable, so turn it off again before switching to an installed build.
+
 ## Testing
 
 ```powershell
@@ -108,7 +111,9 @@ pnpm test        # frontend unit tests (Vitest)
 cargo test       # Rust unit and integration tests
 ```
 
-Current coverage: event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations and constraints (in-memory and file-backed SQLite), environment configuration parsing, and a frontend smoke test.
+Current coverage: event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations, constraints and settings storage (in-memory and file-backed SQLite), environment configuration parsing, desktop settings persistence and write debouncing, multi-monitor widget placement, autostart argument detection, the frontend settings client (command names checked against `build.rs`) and the dashboard/widget views.
+
+Window, tray, autostart and minimize/restore behavior needs a real Windows desktop session and is verified manually with `pnpm dev` (see the pull request for the checklist); there is no automated GUI test harness yet.
 
 ## Continuous integration
 
@@ -149,7 +154,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended bra
 ## Roadmap
 
 - [x] **Phase 0 — Foundation:** monorepo, toolchains, CI/CD quality gates, security automation
-- [ ] **Phase 1 — Desktop foundation:** app shell, system tray, settings, SQLite persistence layer _(database, migrations and config done)_
+- [x] **Phase 1 — Desktop foundation:** dashboard and floating widget windows, system tray, minimize/close to tray, launch on Windows startup, persisted settings and widget position, SQLite persistence layer
 - [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage _(event model done)_
 - [ ] **Phase 3 — Claude Code integration:** session and hook events
 - [ ] **Phase 4 — VS Code / GitHub Copilot integration:** extension ↔ desktop bridge

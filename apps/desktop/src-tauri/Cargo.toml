@@ -17,10 +17,18 @@ tauri-build = { workspace = true }
 
 [dependencies]
 devpulse-storage = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 tauri = { workspace = true }
+tauri-plugin-autostart = { workspace = true }
+tauri-plugin-single-instance = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 
 [lints]
 workspace = true

@@ -14,8 +14,13 @@ publish = false
 devpulse-storage = { path = "crates/devpulse-storage" }
 
 # Desktop shell
-tauri = { version = "2", features = [] }
+# `tray-icon` enables the system tray (Phase 1). Other Tauri features stay off.
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-build = { version = "2", features = [] }
+# Official plugins. Their frontend commands are not granted to any window (see capabilities/);
+# the backend calls them directly.
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
 
 # Shared libraries
 serde = { version = "1", features = ["derive"] }
