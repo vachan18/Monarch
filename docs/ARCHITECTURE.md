@@ -11,18 +11,20 @@ This document describes the **current** structure and marks planned components e
  Antigravity ──(hooks)───────┤  planned: adapters translate provider payloads
  VS Code ext ──(Extension API)┘  into the normalized AgentEvent (devpulse-events)
                               │
-                              ▼  planned: authenticated, localhost-only ingestion
-                  ┌─────────────────────────┐
-                  │  Desktop backend (Rust) │  apps/desktop/src-tauri
-                  │  ├─ config (env vars)   │
-                  │  ├─ event engine (planned)
-                  │  └─ devpulse-storage ───┼──► SQLite (WAL) in the app data directory
-                  └───────────┬─────────────┘
-                              │ Tauri IPC (capability-restricted)
-                              ▼
-                  ┌─────────────────────────┐
-                  │ Desktop UI (React + TS) │  apps/desktop/src
-                  └─────────────────────────┘
+                              ▼  POST /v1/events — 127.0.0.1 only, bearer token, 16 KiB limit
+                  ┌──────────────────────────────┐
+                  │  Desktop backend (Rust)      │  apps/desktop/src-tauri
+                  │  ├─ config (env vars)        │
+                  │  ├─ devpulse-engine          │  validate → normalize → queue → processor
+                  │  │   ├─ session state machine│                              │
+                  │  │   └─ event bus ◄──────────┼──────────────────────────────┤
+                  │  └─ devpulse-storage ────────┼──► SQLite (WAL) in the app data directory
+                  └───────┬──────────────┬───────┘
+     Tauri IPC (settings) │              │ GET /v1/ws — snapshot + live updates, replay on reconnect
+                          ▼              ▼
+                  ┌──────────────────────────────┐
+                  │ Desktop UI (React + TS)      │  apps/desktop/src (live data source planned)
+                  └──────────────────────────────┘
 ```
 
 ## Repository layout
@@ -53,6 +55,7 @@ devpulse-ai/
 │           ├── src/config.rs       #   environment configuration
 │           └── capabilities/       #   per-window permissions (least privilege)
 ├── crates/
+│   ├── devpulse-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
 │   ├── devpulse-events/            # Normalized event model + validation (Rust)
 │   └── devpulse-storage/           # SQLite access + embedded migrations
 │       └── migrations/             #   append-only SQL migrations
@@ -67,7 +70,7 @@ devpulse-ai/
 
 ### Dependency rules
 
-- `devpulse-events` and `devpulse-storage` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
+- `devpulse-events`, `devpulse-storage` and `devpulse-engine` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
 - Only `apps/desktop/src-tauri` depends on Tauri. It wires crates together; it holds no business logic.
 - Agent integrations depend on the event schema, never on each other.
 - The UI talks to the backend only through Tauri commands/events allowed by `capabilities/`.
@@ -84,7 +87,8 @@ Startup sequence (`lib.rs`):
 4. Create the data directory and open the database. Pending migrations are applied.
 5. Register the `Database` handle as Tauri managed state.
 6. Load desktop settings and start the debounced settings writer.
-7. Create the dashboard (hidden when started with `--autostart`), the floating widget and the tray icon.
+7. Start the event engine (see below) and write `event-service.json` (port + token) for adapters.
+8. Create the dashboard (hidden when started with `--autostart`), the floating widget and the tray icon.
 
 Plugins: `tauri-plugin-single-instance` (registered first) forwards a second launch to the running instance, which shows the dashboard. `tauri-plugin-autostart` manages the per-user `Run` registry entry with the `--autostart` argument.
 
@@ -95,11 +99,22 @@ Plugins: `tauri-plugin-single-instance` (registered first) forwards a second lau
 
 **State sync.** Tray and frontend commands call the same functions (`actions.rs`). Each change updates the settings, applies it to the windows, re-syncs the tray check marks and emits `settings-changed` to all windows.
 
-**Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
+**Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the event engine is stopped (WebSocket clients closed, in-flight requests and queued events finished), the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
 
 ### Event model (`crates/devpulse-events`, `packages/event-schema`)
 
 One provider-independent `AgentEvent` shape, defined in Rust and TypeScript. See [EVENT_SCHEMA.md](EVENT_SCHEMA.md).
+
+### Event engine (`crates/devpulse-engine`)
+
+Receives events from local adapters, maintains sessions and projects, persists everything and broadcasts updates. Independent of any AI provider and of Tauri. Protocol details: [EVENT_SCHEMA.md](EVENT_SCHEMA.md#local-event-service-http-and-websocket).
+
+- **Server** (`server.rs`, `ws.rs`): axum on `127.0.0.1` only. `POST /v1/events` (bearer token, `Host` must be loopback, JSON only, 16 KiB body limit), `GET /v1/ws`, public `GET /v1/health`. Authentication happens before the body is read.
+- **Auth** (`auth.rs`, `service_file.rs`): a 256-bit token from the OS CSPRNG, compared in constant time, redacted in `Debug`. Stored with the port in `event-service.json` in the per-user data directory (mode `0600` on Unix); kept across restarts.
+- **Pipeline** (`processor.rs`): the handler validates, then `try_send`s to a bounded queue (1024; full → HTTP 503). One processor task normalizes (`normalize.rs`), and in one `BEGIN IMMEDIATE` transaction checks for a duplicate `(agent, eventId)`, upserts the project, applies the session state machine (`session.rs`, pure) and stores the event. After commit it publishes an `EngineUpdate` on the bus and answers the request. The same task runs the inactivity sweep, so all writes are ordered.
+- **Bus** (`bus.rs`): bounded `tokio::broadcast`. Subscribers never slow ingestion; a lagging WebSocket client is resynchronized from the database. Future AI summaries and notifications subscribe here.
+- **WebSocket**: each client subscribes before reading a snapshot from SQLite, then streams live updates, skipping any already in the snapshot. Reconnecting clients pass `since=<seq>` and receive exactly the missed events (up to 500), otherwise a reset snapshot. At most 16 clients; slow readers are disconnected after 5 s.
+- **Recovery**: on start, sessions left `detected`/`starting`/`running`/`waiting_for_input` by the previous run become `disconnected`.
 
 ### Storage (`crates/devpulse-storage`)
 
@@ -107,18 +122,19 @@ One provider-independent `AgentEvent` shape, defined in Rust and TypeScript. See
 - Migrations in `migrations/` are embedded at compile time and applied on open. They are append-only: sqlx checksums applied migrations and refuses to start if one was edited.
 - Initial schema: `sessions` (key `(agent, session_id)`) and `events` (unique `(agent, event_id)` for de-duplication, cascading delete with its session). Tables are `STRICT`.
 - `app_settings`: key/value store of JSON documents. The desktop shell stores its preferences under `desktop.preferences`.
+- Event engine schema (migration `20261203000000`): `projects` (unique normalized `path_key`), session `state`, `state_changed_at_ms`, `current_tool` and `project_id`, event `outcome`. Stored schema v1 kinds are mapped to v2.
+- `WriteTx` wraps a `BEGIN IMMEDIATE` transaction for the engine's atomic per-event write; reads (`recent_sessions`, `recent_projects`, `events_after`, `recent_events`) back the WebSocket snapshot.
 - Queries use bound parameters only. Query APIs are added with the features that need them.
 
 ### Planned components
 
-| Component                 | Phase | Notes                                                                       |
-| ------------------------- | ----- | --------------------------------------------------------------------------- |
-| Event engine              | 2     | Validates, de-duplicates, persists and fans out events to the UI            |
-| Local ingestion endpoint  | 2     | HTTP/WebSocket bound to `127.0.0.1`, per-install auth token, payload limits |
-| Claude Code adapter       | 3     | Official Claude Code hooks; existing user hook config is preserved          |
-| VS Code / Copilot adapter | 4     | Documented VS Code Extension APIs only; no private Copilot APIs             |
-| Antigravity adapter       | 5     | Documented Antigravity hooks                                                |
-| Desktop notifications     | 6     | The tray/dashboard preference exists; delivery is not implemented yet       |
+| Component                 | Phase | Notes                                                                 |
+| ------------------------- | ----- | --------------------------------------------------------------------- |
+| Live UI data source       | 2     | Replace the preview `DataSource` with one fed by `/v1/ws`             |
+| Claude Code adapter       | 3     | Official Claude Code hooks; existing user hook config is preserved    |
+| VS Code / Copilot adapter | 4     | Documented VS Code Extension APIs only; no private Copilot APIs       |
+| Antigravity adapter       | 5     | Documented Antigravity hooks                                          |
+| Desktop notifications     | 6     | The tray/dashboard preference exists; delivery is not implemented yet |
 
 ## Architectural decisions
 
@@ -169,3 +185,9 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 **Decision:** Screens and the widget read agent activity only through `DataProvider`, which loads a `DataSource` (`src/data/source.ts`). Until the event engine is connected, the composition roots (`main.tsx`, `widget/main.tsx`) pass the preview source from `src/mocks/`, and the top bar shows a "Preview data" badge whenever `source.kind === "preview"`. Desktop settings keep using the real Tauri commands.
 **Why:** The full interface can be built and reviewed before the backend exists, without fabricated data leaking into production modules. Replacing the preview source with a live one is a change to the two entry points only. The preview source can simulate loading, empty, disconnected and error states so each is designed and tested.
+
+### AD-10: Event engine as a loopback HTTP + WebSocket service with a single writer
+
+**Decision:** A Tauri-independent crate runs an axum server on `127.0.0.1`. Adapters POST events with a per-install bearer token read from `event-service.json`; the UI subscribes over WebSocket. A bounded queue feeds one processor task that performs every database write and publishes to a bounded broadcast bus. Sequence numbers are event row ids, which reconnecting clients use to resume.
+**Why:** HTTP is easy to call from hook scripts in any language and from the VS Code extension; WebSocket reaches the webview without new Tauri permissions. A single writer gives a total order of session changes (SQLite serializes writes anyway), so state transitions stay simple and testable as a pure function. Bounded queues keep memory flat under bursts and turn overload into explicit `503`s instead of latency. Persisting before acknowledging gives adapters at-least-once delivery, and `(agent, eventId)` de-duplication makes retries safe.
+**Revisit when:** Event volume needs batched writes, or a remote (non-loopback) client is required.

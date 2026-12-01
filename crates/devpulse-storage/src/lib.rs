@@ -3,6 +3,10 @@
 //! Opening a [`Database`] applies all pending migrations from `migrations/`, which are embedded
 //! into the binary at compile time. Queries are added alongside the features that need them.
 
+mod activity;
+
+pub use activity::{NewEvent, ProjectRecord, SessionRecord, StoredEvent, WriteTx};
+
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -26,6 +30,10 @@ pub enum StorageError {
     Migrate(#[from] MigrateError),
     #[error("database query failed: {0}")]
     Query(#[from] sqlx::Error),
+    /// A stored value cannot be read back, for example an unknown enum wire name written by a
+    /// newer DevPulse version.
+    #[error("stored data is not readable: {0}")]
+    Corrupt(String),
 }
 
 /// Handle to the DevPulse database. Cheap to clone; clones share one connection pool.
@@ -178,7 +186,7 @@ mod tests {
         let db = Database::open_in_memory().await.expect("open");
         assert_eq!(
             table_names(&db).await,
-            ["app_settings", "events", "sessions"]
+            ["app_settings", "events", "projects", "sessions"]
         );
     }
 
@@ -266,6 +274,81 @@ mod tests {
             .await
             .expect("journal mode");
         assert_eq!(journal_mode, "wal");
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn event_engine_migration_preserves_version_1_data() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("devpulse.db");
+
+        // Build a database as the previous release left it: only the earlier migrations.
+        let old_migrations = dir.path().join("old-migrations");
+        std::fs::create_dir(&old_migrations).expect("create dir");
+        for name in [
+            "20261201000000_initial_schema.sql",
+            "20261202000000_app_settings.sql",
+        ] {
+            std::fs::copy(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("migrations")
+                    .join(name),
+                old_migrations.join(name),
+            )
+            .expect("copy migration");
+        }
+        let options = SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true)
+            .foreign_keys(true);
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .expect("connect");
+        Migrator::new(old_migrations.as_path())
+            .await
+            .expect("load old migrations")
+            .run(&pool)
+            .await
+            .expect("apply old migrations");
+        sqlx::query(
+            "INSERT INTO sessions (agent, session_id, started_at_ms, last_event_at_ms, ended_at_ms)              VALUES ('claude_code', 'live', 1, 7, NULL), ('claude_code', 'done', 1, 9, 9)",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert sessions");
+        sqlx::query(
+            "INSERT INTO events (agent, event_id, session_id, kind, occurred_at_ms, received_at_ms)              VALUES ('claude_code', 'e1', 'live', 'tool_started', 2, 2),                     ('claude_code', 'e2', 'live', 'turn_completed', 3, 3),                     ('claude_code', 'e3', 'done', 'session_ended', 9, 9)",
+        )
+        .execute(&pool)
+        .await
+        .expect("insert events");
+        pool.close().await;
+
+        let db = Database::open(&path).await.expect("upgrade");
+        let kinds: Vec<String> = sqlx::query_scalar("SELECT kind FROM events ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .expect("kinds");
+        assert_eq!(
+            kinds,
+            ["activity_started", "task_completed", "session_ended"]
+        );
+
+        let sessions = db.recent_sessions(10).await.expect("sessions");
+        let states: Vec<_> = sessions
+            .iter()
+            .map(|s| (s.session_id.as_str(), s.state))
+            .collect();
+        assert_eq!(
+            states,
+            [
+                ("done", devpulse_events::SessionState::Completed),
+                ("live", devpulse_events::SessionState::Disconnected)
+            ]
+        );
+        assert_eq!(db.events_after(0, 10).await.expect("events").len(), 3);
         db.close().await;
     }
 }

@@ -8,8 +8,9 @@ mod windows;
 
 use std::ffi::OsStr;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
+use devpulse_engine::{EngineConfig, EngineError, EventEngine, TokenError, service_file};
 use devpulse_storage::{Database, StorageError};
 use tauri::async_runtime::JoinHandle;
 use tauri::{App, AppHandle, Manager, RunEvent};
@@ -36,12 +37,25 @@ enum StartupError {
     },
     #[error(transparent)]
     Storage(#[from] StorageError),
+    #[error("could not create the event service token: {0}")]
+    Token(#[from] TokenError),
+    #[error("could not start the event service: {0}")]
+    Engine(#[from] EngineError),
+    #[error("could not write the event service file {}: {source}", path.display())]
+    ServiceFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
     #[error("could not create the windows or tray icon: {0}")]
     Shell(#[from] tauri::Error),
 }
 
 /// Background task that persists settings; aborted at shutdown before the final flush.
 struct SettingsWriter(JoinHandle<()>);
+
+/// The running event engine; taken out and stopped at shutdown, before the database closes.
+struct EngineState(Mutex<Option<EventEngine>>);
 
 /// Builds and runs the Tauri application.
 ///
@@ -103,9 +117,20 @@ where
         .any(|arg| arg.as_ref() == OsStr::new(AUTOSTART_ARG))
 }
 
-/// Persists pending settings and closes the database (checkpointing the WAL).
+/// Stops the event engine, persists pending settings and closes the database (checkpointing
+/// the WAL).
 fn shutdown(handle: &AppHandle) {
     tracing::info!("shutting down");
+    let engine = handle.try_state::<EngineState>().and_then(|state| {
+        state
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+    });
+    if let Some(engine) = engine {
+        tauri::async_runtime::block_on(engine.shutdown());
+    }
     if let Some(writer) = handle.try_state::<SettingsWriter>() {
         writer.0.abort();
     }
@@ -143,6 +168,8 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         let store = Arc::clone(&store);
         async move { store.run_writer().await }
     });
+    let engine = start_event_engine(&config, database.clone())?;
+    app.manage(EngineState(Mutex::new(Some(engine))));
     app.manage(database);
     app.manage(SettingsWriter(writer));
     app.manage(Arc::clone(&store));
@@ -154,6 +181,28 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
     tray::create(handle, &actions::settings_view(handle))?;
     tracing::info!(autostarted, "desktop shell ready");
     Ok(())
+}
+
+/// Starts the local event service and publishes its port and token for agent adapters.
+fn start_event_engine(config: &AppConfig, database: Database) -> Result<EventEngine, StartupError> {
+    let service_file = config.service_file_path();
+    let token = service_file::load_or_generate_token(&service_file)?;
+    let mut engine_config = EngineConfig::default();
+    if let Some(port) = config.event_port {
+        engine_config.port = port;
+    }
+    let engine =
+        tauri::async_runtime::block_on(EventEngine::start(database, token.clone(), engine_config))?;
+    if let Err(source) =
+        service_file::write_service_file(&service_file, engine.local_addr().port(), &token)
+    {
+        tauri::async_runtime::block_on(engine.shutdown());
+        return Err(StartupError::ServiceFile {
+            path: service_file,
+            source,
+        });
+    }
+    Ok(engine)
 }
 
 /// Logs to stderr. Release builds on Windows have no console, so persistent log files are

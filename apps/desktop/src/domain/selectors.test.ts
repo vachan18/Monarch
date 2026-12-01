@@ -28,13 +28,13 @@ describe("selectors", () => {
   it("filters events by agent, kind, project and case-insensitive query", () => {
     const claudeTools = filterEvents(snapshot.events, {
       agent: "claude_code",
-      kind: "tool_started",
+      kind: "activity_started",
       query: "",
     });
     expect(claudeTools.length).toBeGreaterThan(0);
-    expect(claudeTools.every((e) => e.agent === "claude_code" && e.kind === "tool_started")).toBe(
-      true,
-    );
+    expect(
+      claudeTools.every((e) => e.agent === "claude_code" && e.kind === "activity_started"),
+    ).toBe(true);
 
     const byQuery = filterEvents(snapshot.events, { agent: "all", kind: "all", query: "CLIPPY" });
     expect(byQuery.length).toBeGreaterThan(0);

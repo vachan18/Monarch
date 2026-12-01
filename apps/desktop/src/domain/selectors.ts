@@ -71,11 +71,11 @@ export interface ToolUsage {
   count: number;
 }
 
-/** Most used tools from `tool_started` events, highest first. Ties sort by name. */
+/** Most used tools from `activity_started` events, highest first. Ties sort by name. */
 export function toolUsage(events: readonly ActivityEvent[], limit = 6): ToolUsage[] {
   const counts = new Map<string, number>();
   for (const event of events) {
-    if (event.kind === "tool_started" && event.toolName) {
+    if (event.kind === "activity_started" && event.toolName) {
       counts.set(event.toolName, (counts.get(event.toolName) ?? 0) + 1);
     }
   }
