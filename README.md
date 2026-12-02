@@ -10,7 +10,7 @@
 
 **Monarch** is a desktop monitoring platform for AI-assisted development on Windows for AI-assisted development. It watches activity from **Claude Code**, **Google Antigravity** and **VS Code / GitHub Copilot** and surfaces what matters — sessions waiting for input, finished tasks, errors — in one place.
 
-> **Status: in development.** The desktop shell, event engine and the **Claude Code** and **Google Antigravity** integrations are implemented; the dashboard still shows preview data, and the VS Code integration is planned. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+> **Status: in development.** The desktop shell, event engine and the **Claude Code**, **Google Antigravity** and **VS Code / Copilot** integrations are implemented; the dashboard still shows preview data. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 ## Technology stack
 
@@ -82,19 +82,21 @@ rustup toolchain install   # installs the toolchain from rust-toolchain.toml
 
 ## Development commands
 
-| Command                                                                | Description                                                    |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `pnpm dev`                                                             | Run the desktop app with hot reload (`tauri dev`)              |
-| `pnpm --filter @monarch/desktop dev`                                   | Run the frontend only in a browser (port 1420)                 |
-| `pnpm build`                                                           | Build all JS/TS packages (desktop frontend, VS Code extension) |
-| `pnpm tauri build`                                                     | Build the release desktop app and Windows installers           |
-| `pnpm lint` / `pnpm lint:fix`                                          | ESLint                                                         |
-| `pnpm typecheck`                                                       | TypeScript type checking for all packages                      |
-| `pnpm format` / `pnpm format:check`                                    | Prettier                                                       |
-| `pnpm check`                                                           | All JS/TS checks: lint, typecheck, test, format check          |
-| `pnpm check:rust`                                                      | All Rust checks: fmt, clippy (`-D warnings`), test             |
-| `cargo fmt --all`                                                      | Format Rust code                                               |
-| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | Rust lints                                                     |
+| Command                                                                | Description                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm dev`                                                             | Run the desktop app with hot reload (`tauri dev`)                         |
+| `pnpm --filter @monarch/desktop dev`                                   | Run the frontend only in a browser (port 1420)                            |
+| `pnpm build`                                                           | Build all JS/TS packages (desktop frontend, VS Code extension)            |
+| `pnpm tauri build`                                                     | Build the release desktop app and Windows installers                      |
+| `pnpm lint` / `pnpm lint:fix`                                          | ESLint                                                                    |
+| `pnpm typecheck`                                                       | TypeScript type checking for all packages                                 |
+| `pnpm format` / `pnpm format:check`                                    | Prettier                                                                  |
+| `pnpm check`                                                           | All JS/TS checks: lint, typecheck, test, format check                     |
+| `pnpm check:rust`                                                      | All Rust checks: fmt, clippy (`-D warnings`), test                        |
+| `cargo fmt --all`                                                      | Format Rust code                                                          |
+| `cargo clippy --workspace --all-targets --all-features -- -D warnings` | Rust lints                                                                |
+| `pnpm --filter monarch-vscode package`                                 | Build the VS Code extension as `extensions/vscode/monarch-connector.vsix` |
+| `pnpm --filter monarch-vscode test:host`                               | End-to-end test of the extension in a local VS Code                       |
 
 ## Configuration
 
@@ -116,6 +118,8 @@ cargo test       # Rust unit and integration tests
 ```
 
 Current coverage: the event engine end to end over real loopback HTTP and WebSocket connections (authentication, host checks, payload validation and limits, session state transitions, concurrent sessions, deduplication, persistence across restarts, inactivity, reconnection replay, client limits, graceful shutdown), event validation and the Rust ↔ TypeScript schema contract (both languages test the same `contract.json` and fixtures), database migrations, constraints and settings storage (in-memory and file-backed SQLite), environment configuration parsing, desktop settings persistence and write debouncing, multi-monitor widget placement, autostart argument detection, the frontend settings client (command names checked against `build.rs`), UI selectors and formatting, the widget state model, the preview data source, and DOM tests (jsdom + Testing Library) for navigation, keyboard shortcuts, timeline filters, notifications, settings and all widget states.
+
+The VS Code extension has unit tests (Vitest, part of `pnpm test`), a Rust test that replays its events through the real event engine, and an end-to-end test in a real VS Code extension host (`pnpm --filter monarch-vscode test:host`, needs a local VS Code; not run in CI). See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md#vs-code--github-copilot).
 
 Window, tray, autostart and minimize/restore behavior needs a real Windows desktop session and is verified manually with `pnpm dev` (see the pull request for the checklist); there is no automated GUI test harness yet.
 
@@ -161,7 +165,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended bra
 - [x] **Phase 1 — Desktop foundation:** dashboard and floating widget windows, system tray, minimize/close to tray, launch on Windows startup, persisted settings and widget position, SQLite persistence layer
 - [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage _(event model, authenticated local ingestion, sessions, projects, persistence and WebSocket broadcasting done; live UI data source pending)_
 - [x] **Phase 3 — Claude Code integration:** lifecycle hooks mapped to normalized events, safe install/remove in Claude Code settings, connector health, buffering while Monarch is unavailable
-- [ ] **Phase 4 — VS Code / GitHub Copilot integration:** extension ↔ desktop bridge
+- [x] **Phase 4 — VS Code / GitHub Copilot integration:** Monarch Connector extension (workspace, terminals, terminal commands, tasks, saves, idle signal), opt-in Copilot status tool, redaction and configurable collection, reconnection and buffering, status-bar health, packaged `.vsix`
 - [x] **Phase 5 — Google Antigravity integration:** documented hooks mapped to normalized events, safe install/remove in global and workspace `hooks.json`, neutral hook responses, connector health, buffering while Monarch is unavailable
 - [ ] **Phase 6 — Intelligent notifications and insights**
 - [ ] **Phase 7 — Signed installers and release pipeline**

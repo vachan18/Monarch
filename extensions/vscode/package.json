@@ -1,26 +1,191 @@
 {
-  "name": "@monarch/vscode",
-  "displayName": "Monarch",
-  "description": "Connects VS Code and GitHub Copilot activity to the Monarch desktop app.",
+  "name": "monarch-vscode",
+  "displayName": "Monarch Connector",
+  "description": "Sends VS Code activity (workspace, terminals, tasks, saves, optional Copilot status) to the Monarch desktop app.",
+  "publisher": "monarch",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vachan18/Monarch"
+  },
   "engines": {
     "vscode": "^1.100.0"
   },
   "categories": [
-    "Other"
+    "Other",
+    "AI"
   ],
+  "keywords": [
+    "monarch",
+    "copilot",
+    "agents",
+    "monitoring"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
   "main": "./dist/extension.js",
-  "activationEvents": [],
-  "contributes": {},
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "monarch.showStatus",
+        "title": "Show Connection Status",
+        "category": "Monarch"
+      },
+      {
+        "command": "monarch.reconnect",
+        "title": "Reconnect to Monarch",
+        "category": "Monarch"
+      },
+      {
+        "command": "monarch.showLog",
+        "title": "Show Log",
+        "category": "Monarch"
+      }
+    ],
+    "configuration": {
+      "title": "Monarch Connector",
+      "properties": {
+        "monarch.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 0,
+          "markdownDescription": "Forward VS Code activity to the Monarch desktop app."
+        },
+        "monarch.events.workspace": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 1,
+          "markdownDescription": "Report workspace folders being added to or removed from a window."
+        },
+        "monarch.events.terminals": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 2,
+          "markdownDescription": "Report terminals being opened and closed (terminal name only)."
+        },
+        "monarch.events.terminalCommands": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 3,
+          "markdownDescription": "Report commands starting and finishing in terminals with shell integration, with their exit status. The command line itself is never sent; see `#monarch.privacy.includeCommandNames#`."
+        },
+        "monarch.events.tasks": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 4,
+          "markdownDescription": "Report tasks starting and finishing, with their exit status. Tasks in the Build or Test group are also reported as build or test results."
+        },
+        "monarch.events.fileSaves": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 5,
+          "markdownDescription": "Report saved files (at most once every 10 seconds per file). File contents are never sent."
+        },
+        "monarch.privacy.includeFileNames": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "order": 10,
+          "markdownDescription": "Include the saved file's name (not its folder or contents), for example `Saved main.rs`. When off, saves are reported as `Saved a file`."
+        },
+        "monarch.privacy.includeCommandNames": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "order": 11,
+          "markdownDescription": "Include the program a terminal command runs (for example `npm` or `cargo`). Arguments are never sent, because that is where secrets appear."
+        },
+        "monarch.copilot.statusTool": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "order": 20,
+          "markdownDescription": "Offer the `#monarchStatus` tool to the Copilot agent, so it can report when it starts, finishes, fails or waits for you. VS Code asks before each call unless you allow it. See the extension README for how to ask Copilot to use it."
+        },
+        "monarch.copilot.includeSummaries": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "order": 21,
+          "markdownDescription": "Send the short summary the Copilot agent writes when it calls `#monarchStatus` (secrets redacted, at most 120 characters). Off by default because a summary can paraphrase your prompt."
+        },
+        "monarch.dataDirectory": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 30,
+          "markdownDescription": "Monarch's data directory, which contains `event-service.json`. Leave empty to use the default (`%APPDATA%\\com.monarch.desktop` on Windows)."
+        }
+      }
+    },
+    "languageModelTools": [
+      {
+        "name": "monarch_report_status",
+        "toolReferenceName": "monarchStatus",
+        "displayName": "Report status to Monarch",
+        "icon": "$(broadcast)",
+        "userDescription": "Tell the Monarch desktop app that the agent started, finished, failed or is waiting for you.",
+        "modelDescription": "Reports the agent's current status to Monarch, a desktop app that shows the user what their coding agents are doing. Call it with status 'started' when you begin working on a request, 'waiting_for_input' when you stop to ask the user a question or need their approval, 'completed' when you have finished the request, and 'failed' when you cannot continue because of an error. 'summary' is optional: a short phrase (under 100 characters) naming the work, without code, file contents, secrets or the user's words. The tool only returns a confirmation; it changes nothing in the workspace.",
+        "canBeReferencedInPrompt": true,
+        "when": "config.monarch.copilot.statusTool",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "started",
+                "waiting_for_input",
+                "completed",
+                "failed"
+              ],
+              "description": "The agent's current status."
+            },
+            "summary": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Optional short phrase naming the work, for example 'Fixing the login test'."
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:host": "pnpm build && tsc -p tsconfig.host-test.json && node out/host-test/run.js",
+    "package": "pnpm build && pnpm dlx @vscode/vsce@4.1.1 package --no-dependencies --out monarch-connector.vsix"
   },
   "devDependencies": {
+    "@monarch/event-schema": "workspace:*",
     "@types/node": "^24.0.0",
     "@types/vscode": "~1.100.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

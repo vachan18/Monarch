@@ -93,11 +93,14 @@ pub enum EventKind {
     BuildCompleted,
     /// A test run by the agent finished. `outcome` tells whether it passed, when known.
     TestCompleted,
+    /// Something was observed that is not a unit of work, such as a saved file or an opened
+    /// terminal. Informational: it never changes the session state.
+    ActivityNoted,
 }
 
 impl EventKind {
     /// Every kind, in declaration order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::SessionStarted,
         Self::ActivityStarted,
         Self::ActivityCompleted,
@@ -107,6 +110,7 @@ impl EventKind {
         Self::SessionEnded,
         Self::BuildCompleted,
         Self::TestCompleted,
+        Self::ActivityNoted,
     ];
 
     /// The snake_case wire name, as stored in the database.
@@ -122,6 +126,7 @@ impl EventKind {
             Self::SessionEnded => "session_ended",
             Self::BuildCompleted => "build_completed",
             Self::TestCompleted => "test_completed",
+            Self::ActivityNoted => "activity_noted",
         }
     }
 

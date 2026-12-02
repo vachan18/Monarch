@@ -21,6 +21,7 @@ export const EVENT_KINDS = [
   "session_ended",
   "build_completed",
   "test_completed",
+  "activity_noted",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
