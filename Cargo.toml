@@ -16,6 +16,7 @@ monarch-claude-code = { path = "crates/monarch-claude-code" }
 monarch-engine = { path = "crates/monarch-engine" }
 monarch-events = { path = "crates/monarch-events" }
 monarch-hook-runtime = { path = "crates/monarch-hook-runtime" }
+monarch-insights = { path = "crates/monarch-insights" }
 monarch-notify = { path = "crates/monarch-notify" }
 monarch-storage = { path = "crates/monarch-storage" }
 

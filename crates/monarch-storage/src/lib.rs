@@ -4,9 +4,14 @@
 //! into the binary at compile time. Queries are added alongside the features that need them.
 
 mod activity;
+mod insights;
 mod notifications;
 
 pub use activity::{NewEvent, ProjectRecord, SessionRecord, StoredEvent, WriteTx};
+pub use insights::{
+    ActivityCount, CachedSummary, DailySessions, EventFilter, ProjectEvent, SessionTotal,
+    SummaryKey,
+};
 pub use notifications::{NewNotification, NotificationRecord};
 
 use std::path::Path;
@@ -189,6 +194,7 @@ mod tests {
         assert_eq!(
             table_names(&db).await,
             [
+                "ai_summaries",
                 "app_settings",
                 "events",
                 "notifications",

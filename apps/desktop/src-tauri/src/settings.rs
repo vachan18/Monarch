@@ -7,6 +7,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use monarch_insights::InsightPreferences;
 use monarch_notify::NotificationPreferences;
 use monarch_storage::{Database, StorageError};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -50,6 +51,9 @@ pub struct DesktopSettings {
     /// fall back to defaults without discarding the other desktop settings.
     #[serde(deserialize_with = "lenient_notifications")]
     pub notifications: NotificationPreferences,
+    /// AI summaries and notification context. AI is off by default.
+    #[serde(deserialize_with = "lenient_insights")]
+    pub insights: InsightPreferences,
 }
 
 impl Default for DesktopSettings {
@@ -61,6 +65,7 @@ impl Default for DesktopSettings {
             widget_position: None,
             notifications_enabled: true,
             notifications: NotificationPreferences::default(),
+            insights: InsightPreferences::default(),
         }
     }
 }
@@ -74,6 +79,18 @@ fn lenient_notifications<'de, D: Deserializer<'de>>(
         .unwrap_or_else(|error| {
             tracing::warn!(%error, "stored notification preferences are invalid; using defaults");
             NotificationPreferences::default()
+        }))
+}
+
+fn lenient_insights<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<InsightPreferences, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value::<InsightPreferences>(value)
+        .map(InsightPreferences::sanitized)
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "stored AI preferences are invalid; using defaults");
+            InsightPreferences::default()
         }))
 }
 
@@ -183,6 +200,21 @@ mod tests {
                 ..DesktopSettings::default()
             }
         );
+    }
+
+    #[test]
+    fn insight_preferences_default_to_ai_off_and_tolerate_bad_values() {
+        assert!(!DesktopSettings::default().insights.ai_enabled);
+        let settings = DesktopSettings::from_stored(
+            r#"{"widgetVisible":false,"insights":{"aiEnabled":true,"provider":"bogus"}}"#,
+        );
+        assert!(!settings.widget_visible);
+        assert_eq!(settings.insights, InsightPreferences::default());
+        let settings = DesktopSettings::from_stored(
+            r#"{"insights":{"aiEnabled":true,"provider":"groq","requestsPerMinute":0}}"#,
+        );
+        assert!(settings.insights.ai_enabled);
+        assert_eq!(settings.insights.requests_per_minute, 1);
     }
 
     #[test]

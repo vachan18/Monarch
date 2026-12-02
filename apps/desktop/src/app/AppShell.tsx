@@ -8,6 +8,7 @@ import type { Snapshot } from "../domain/types";
 import { useNow } from "../hooks/useNow";
 import { AgentsScreen } from "../screens/AgentsScreen";
 import { AnalyticsScreen } from "../screens/AnalyticsScreen";
+import { InsightsScreen } from "../screens/InsightsScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { OverviewScreen } from "../screens/OverviewScreen";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
@@ -118,7 +119,8 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
           <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 lg:px-8 lg:py-8">
             {state.status === "ready" &&
               state.link === "offline" &&
-              route.screen !== "settings" && <DisconnectedBanner onRetry={reload} />}
+              route.screen !== "settings" &&
+              route.screen !== "insights" && <DisconnectedBanner onRetry={reload} />}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={route.screen}
@@ -130,6 +132,9 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
               >
                 {route.screen === "settings" ? (
                   settings
+                ) : route.screen === "insights" ? (
+                  // Reads the backend directly, independent of the activity data source.
+                  <InsightsScreen navigate={navigate} />
                 ) : state.status === "loading" ? (
                   <PageSkeleton />
                 ) : state.status === "error" ? (
@@ -152,7 +157,10 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
   );
 }
 
-function ActiveScreen({ screen, ...props }: ScreenProps & { screen: Exclude<Screen, "settings"> }) {
+function ActiveScreen({
+  screen,
+  ...props
+}: ScreenProps & { screen: Exclude<Screen, "settings" | "insights"> }) {
   switch (screen) {
     case "overview":
       return <OverviewScreen {...props} />;

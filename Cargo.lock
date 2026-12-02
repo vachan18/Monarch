@@ -2412,6 +2412,7 @@ dependencies = [
  "monarch-engine",
  "monarch-events",
  "monarch-hook-runtime",
+ "monarch-insights",
  "monarch-notify",
  "monarch-storage",
  "serde",
@@ -2468,6 +2469,20 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "monarch-insights"
+version = "0.1.0"
+dependencies = [
+ "monarch-events",
+ "monarch-hook-runtime",
+ "monarch-storage",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

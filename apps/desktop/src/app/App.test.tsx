@@ -43,7 +43,9 @@ describe("dashboard app", () => {
     await heading("Overview");
     await user.keyboard("{Control>}5{/Control}");
     await heading("Analytics");
-    await user.keyboard("{Control>}7{/Control}");
+    await user.keyboard("{Control>}6{/Control}");
+    await heading("Insights");
+    await user.keyboard("{Control>}8{/Control}");
     await heading("Settings");
   });
 
@@ -111,17 +113,19 @@ describe("dashboard app", () => {
     expect(screen.getByText("Alerts, sound & voice")).toBeTruthy();
   });
 
-  it("enables AI summaries only with a provider; alert settings need the desktop app", async () => {
-    const user = renderApp("live", "settings");
+  it("explains that alert and AI settings need the desktop app", async () => {
+    renderApp("live", "settings");
     await heading("Settings");
     expect(
       screen.getByText("Alert settings are available in the Monarch desktop app."),
     ).toBeTruthy();
+    expect(screen.getByText("AI summaries are available in the Monarch desktop app.")).toBeTruthy();
+  });
 
-    const summaries = screen.getByRole("switch", { name: "Summarize completed sessions" });
-    expect((summaries as HTMLButtonElement).disabled).toBe(true);
-    await user.selectOptions(screen.getByRole("combobox", { name: "Provider" }), "anthropic");
-    expect((summaries as HTMLButtonElement).disabled).toBe(false);
+  it("shows real insights only in the desktop app", async () => {
+    renderApp("live", "insights");
+    await heading("Insights");
+    expect(screen.getByText("Available in the desktop app")).toBeTruthy();
   });
 
   it("previews all three widget states in settings", async () => {

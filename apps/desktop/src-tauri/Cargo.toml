@@ -20,6 +20,7 @@ chrono = { workspace = true }
 monarch-antigravity = { workspace = true }
 monarch-claude-code = { workspace = true }
 monarch-hook-runtime = { workspace = true }
+monarch-insights = { workspace = true }
 monarch-notify = { workspace = true }
 monarch-engine = { workspace = true }
 monarch-events = { workspace = true }

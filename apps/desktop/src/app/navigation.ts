@@ -6,6 +6,7 @@ import {
   FolderGit2,
   LayoutDashboard,
   Settings,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -15,6 +16,7 @@ export const SCREENS = [
   "timeline",
   "projects",
   "analytics",
+  "insights",
   "notifications",
   "settings",
 ] as const;
@@ -32,6 +34,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "timeline", label: "Activity timeline", icon: Activity },
   { id: "projects", label: "Projects", icon: FolderGit2 },
   { id: "analytics", label: "Analytics", icon: ChartColumn },
+  { id: "insights", label: "Insights", icon: Sparkles },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -46,7 +49,7 @@ export interface NavParams {
 
 export type Navigate = (screen: Screen, params?: NavParams) => void;
 
-/** Ctrl/⌘ + 1…7 jumps to a screen. Returns null for other keys. */
+/** Ctrl/⌘ + 1…8 jumps to a screen. Returns null for other keys. */
 export function screenForShortcut(event: {
   key: string;
   ctrlKey: boolean;

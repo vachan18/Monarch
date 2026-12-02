@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use monarch_insights::InsightPreferences;
 use monarch_notify::NotificationPreferences;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -35,6 +36,7 @@ pub struct SettingsView {
     pub notifications_enabled: bool,
     pub launch_on_startup: bool,
     pub notifications: NotificationPreferences,
+    pub insights: InsightPreferences,
 }
 
 impl SettingsView {
@@ -46,6 +48,7 @@ impl SettingsView {
             notifications_enabled: settings.notifications_enabled,
             launch_on_startup,
             notifications: settings.notifications.clone(),
+            insights: settings.insights.clone(),
         }
     }
 }
@@ -109,6 +112,14 @@ pub fn set_launch_on_startup<R: Runtime>(
 }
 
 /// Applies `change`, then syncs the tray and broadcasts the result.
+pub fn set_insight_preferences<R: Runtime>(
+    app: &AppHandle<R>,
+    preferences: InsightPreferences,
+) -> SettingsView {
+    let preferences = preferences.sanitized();
+    update(app, |s| s.insights = preferences)
+}
+
 fn update<R: Runtime>(
     app: &AppHandle<R>,
     change: impl FnOnce(&mut DesktopSettings),

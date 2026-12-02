@@ -2,6 +2,7 @@ mod actions;
 mod commands;
 mod config;
 mod connectors;
+mod insights;
 mod notifications;
 mod placement;
 mod settings;
@@ -20,6 +21,7 @@ use tracing_subscriber::EnvFilter;
 
 use crate::config::{AppConfig, ConfigError};
 use crate::connectors::{AntigravityConnector, ClaudeCodeConnector, Connectors};
+use crate::insights::Intelligence;
 use crate::notifications::NotificationService;
 use crate::settings::SettingsStore;
 
@@ -113,6 +115,13 @@ pub fn run() {
             commands::get_voice_service_status,
             commands::set_elevenlabs_api_key,
             commands::remove_elevenlabs_api_key,
+            commands::set_insight_preferences,
+            commands::get_ai_status,
+            commands::set_ai_api_key,
+            commands::remove_ai_api_key,
+            commands::get_analytics,
+            commands::get_summary,
+            commands::clear_ai_cache,
         ])
         .on_window_event(windows::handle_window_event)
         .setup(|app| {
@@ -150,6 +159,9 @@ fn shutdown(handle: &AppHandle) {
     tracing::info!("shutting down");
     if let Some(service) = handle.try_state::<NotificationService>() {
         service.stop();
+    }
+    if let Some(intelligence) = handle.try_state::<Intelligence>() {
+        intelligence.stop();
     }
     let engine = handle.try_state::<EngineState>().and_then(|state| {
         state
@@ -225,14 +237,17 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
     if let Some(connector) = &antigravity {
         connector.deliver_buffered_events(engine.handle().clone());
     }
+    let intelligence = Intelligence::start(app.handle(), database.clone(), Arc::clone(&store));
     let notifier = NotificationService::start(
         app.handle(),
         engine.handle(),
         database.clone(),
         Arc::clone(&store),
         &config.data_dir,
+        intelligence.context_sender(),
     );
     app.manage(notifier);
+    app.manage(intelligence);
     app.manage(Connectors {
         claude_code,
         antigravity,

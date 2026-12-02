@@ -42,10 +42,16 @@ pub struct NotificationRecord {
     pub created_at_ms: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub read_at_ms: Option<i64>,
+    /// Context built locally from recorded events (observed facts), added after the alert.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub observed_context: Option<String>,
+    /// Optional AI interpretation of the same events, added after the alert.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ai_context: Option<String>,
 }
 
 const COLUMNS: &str = "id, agent, session_id, event_seq, category, priority, title, body, \
-     workspace, created_at_ms, read_at_ms";
+     workspace, created_at_ms, read_at_ms, observed_context, ai_context";
 
 impl Database {
     /// Stores a notification. Returns `None` if the event already has one.
@@ -209,6 +215,8 @@ fn notification_from_row(row: &SqliteRow) -> Result<NotificationRecord, StorageE
         workspace: row.try_get("workspace")?,
         created_at_ms: row.try_get("created_at_ms")?,
         read_at_ms: row.try_get("read_at_ms")?,
+        observed_context: row.try_get("observed_context")?,
+        ai_context: row.try_get("ai_context")?,
     })
 }
 

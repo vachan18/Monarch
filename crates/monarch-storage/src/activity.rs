@@ -92,10 +92,10 @@ impl StoredEvent {
     }
 }
 
-const SESSION_COLUMNS: &str = "agent, session_id, project_id, workspace, state, current_tool, \
+pub(crate) const SESSION_COLUMNS: &str = "agent, session_id, project_id, workspace, state, current_tool, \
      started_at_ms, last_event_at_ms, state_changed_at_ms, ended_at_ms";
-const PROJECT_COLUMNS: &str = "id, path, name, first_seen_at_ms, last_activity_at_ms";
-const EVENT_COLUMNS: &str = "id, agent, event_id, session_id, kind, occurred_at_ms, \
+pub(crate) const PROJECT_COLUMNS: &str = "id, path, name, first_seen_at_ms, last_activity_at_ms";
+pub(crate) const EVENT_COLUMNS: &str = "id, agent, event_id, session_id, kind, occurred_at_ms, \
      received_at_ms, tool_name, summary, outcome";
 
 /// An open write transaction. Dropping it without [`WriteTx::commit`] rolls back.
@@ -390,16 +390,16 @@ impl WriteTx {
     }
 }
 
-fn corrupt(column: &'static str, value: &str) -> StorageError {
+pub(crate) fn corrupt(column: &'static str, value: &str) -> StorageError {
     StorageError::Corrupt(format!("unknown value `{value}` in column `{column}`"))
 }
 
-fn agent_column(row: &SqliteRow) -> Result<AgentKind, StorageError> {
+pub(crate) fn agent_column(row: &SqliteRow) -> Result<AgentKind, StorageError> {
     let value: String = row.try_get("agent")?;
     AgentKind::from_wire(&value).ok_or_else(|| corrupt("agent", &value))
 }
 
-fn session_from_row(row: &SqliteRow) -> Result<SessionRecord, StorageError> {
+pub(crate) fn session_from_row(row: &SqliteRow) -> Result<SessionRecord, StorageError> {
     let state: String = row.try_get("state")?;
     Ok(SessionRecord {
         agent: agent_column(row)?,
@@ -415,7 +415,7 @@ fn session_from_row(row: &SqliteRow) -> Result<SessionRecord, StorageError> {
     })
 }
 
-fn project_from_row(row: &SqliteRow) -> Result<ProjectRecord, StorageError> {
+pub(crate) fn project_from_row(row: &SqliteRow) -> Result<ProjectRecord, StorageError> {
     Ok(ProjectRecord {
         id: row.try_get("id")?,
         path: row.try_get("path")?,
@@ -425,7 +425,7 @@ fn project_from_row(row: &SqliteRow) -> Result<ProjectRecord, StorageError> {
     })
 }
 
-fn event_from_row(row: &SqliteRow) -> Result<StoredEvent, StorageError> {
+pub(crate) fn event_from_row(row: &SqliteRow) -> Result<StoredEvent, StorageError> {
     let kind: String = row.try_get("kind")?;
     let outcome: Option<String> = row.try_get("outcome")?;
     let outcome = match outcome {

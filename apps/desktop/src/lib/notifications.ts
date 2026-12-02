@@ -121,6 +121,8 @@ export interface NotificationRecord {
   workspace?: string;
   createdAtMs: number;
   readAtMs?: number;
+  observedContext?: string;
+  aiContext?: string;
 }
 
 /** Mirrors `SystemStatus` in `src-tauri/src/notifications/mod.rs`. */
@@ -215,6 +217,8 @@ export function toAppNotification(record: NotificationRecord): AppNotification {
     read: record.readAtMs !== undefined,
     priority: isPriority(record.priority) ? record.priority : undefined,
     workspace: record.workspace,
+    observedContext: record.observedContext,
+    aiContext: record.aiContext,
   };
 }
 

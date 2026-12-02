@@ -8,6 +8,9 @@ use monarch_antigravity::status::ConnectorStatus as AntigravityStatus;
 use monarch_claude_code::status::ConnectorStatus;
 use std::sync::Arc;
 
+use monarch_insights::{
+    AiProvider, AiStatus, Analytics, InsightPreferences, InsightsError, SummaryReport, SummaryScope,
+};
 use monarch_notify::{NotificationPreferences, Priority};
 use monarch_storage::{Database, NotificationRecord, StorageError};
 use serde::{Serialize, Serializer};
@@ -15,6 +18,7 @@ use tauri::{AppHandle, State};
 
 use crate::actions::{self, ActionError, SettingsView};
 use crate::connectors::{AntigravityConnector, ClaudeCodeConnector, ConnectorError, Connectors};
+use crate::insights::{self, Intelligence};
 use crate::notifications::elevenlabs::{CloudStatus, KeyError};
 use crate::notifications::{self, NotificationService, SystemStatus, VoiceInfo};
 use crate::settings::SettingsStore;
@@ -31,6 +35,10 @@ pub enum CommandError {
     Storage(#[from] StorageError),
     #[error("could not save the ElevenLabs API key: {0}")]
     Voice(#[from] KeyError),
+    #[error("could not read activity data: {0}")]
+    Insights(#[from] InsightsError),
+    #[error("could not save the AI API key: {0}")]
+    AiKey(#[from] monarch_insights::KeyError),
     #[error("background task failed: {0}")]
     Task(String),
 }
@@ -301,4 +309,88 @@ pub async fn remove_elevenlabs_api_key(
 ) -> Result<CloudStatus, CommandError> {
     let cloud = Arc::clone(service.cloud());
     Ok(blocking(move || cloud.remove_key().map(|()| cloud.status())).await??)
+}
+
+/// Saves AI summary preferences (provider, models, limits, what is shared).
+#[tauri::command]
+pub fn set_insight_preferences(app: AppHandle, preferences: InsightPreferences) -> SettingsView {
+    actions::set_insight_preferences(&app, preferences)
+}
+
+/// AI status: which providers have a key (never the keys), usage and the last error.
+#[tauri::command]
+pub async fn get_ai_status(
+    intelligence: State<'_, Intelligence>,
+    store: State<'_, Arc<SettingsStore>>,
+) -> Result<AiStatus, CommandError> {
+    let service = Arc::clone(intelligence.service());
+    let prefs = store.snapshot().insights;
+    blocking(move || service.status(&prefs, insights::clock())).await
+}
+
+/// Saves the API key for `provider` in Windows Credential Manager.
+#[tauri::command]
+pub async fn set_ai_api_key(
+    intelligence: State<'_, Intelligence>,
+    store: State<'_, Arc<SettingsStore>>,
+    provider: AiProvider,
+    api_key: String,
+) -> Result<AiStatus, CommandError> {
+    let service = Arc::clone(intelligence.service());
+    let prefs = store.snapshot().insights;
+    Ok(blocking(move || {
+        service
+            .set_key(provider, &api_key)
+            .map(|()| service.status(&prefs, insights::clock()))
+    })
+    .await??)
+}
+
+#[tauri::command]
+pub async fn remove_ai_api_key(
+    intelligence: State<'_, Intelligence>,
+    store: State<'_, Arc<SettingsStore>>,
+    provider: AiProvider,
+) -> Result<AiStatus, CommandError> {
+    let service = Arc::clone(intelligence.service());
+    let prefs = store.snapshot().insights;
+    Ok(blocking(move || {
+        service
+            .remove_key(provider)
+            .map(|()| service.status(&prefs, insights::clock()))
+    })
+    .await??)
+}
+
+/// Local analytics for the `days` days ending today.
+#[tauri::command]
+pub async fn get_analytics(
+    intelligence: State<'_, Intelligence>,
+    days: u32,
+) -> Result<Analytics, CommandError> {
+    Ok(intelligence
+        .service()
+        .analytics(days, insights::clock())
+        .await?)
+}
+
+/// Observed facts for `scope`, and an AI summary when `use_ai` and AI is set up.
+#[tauri::command]
+pub async fn get_summary(
+    intelligence: State<'_, Intelligence>,
+    store: State<'_, Arc<SettingsStore>>,
+    scope: SummaryScope,
+    use_ai: bool,
+) -> Result<SummaryReport, CommandError> {
+    let prefs = store.snapshot().insights;
+    Ok(intelligence
+        .service()
+        .summary(scope, use_ai, &prefs, insights::clock())
+        .await?)
+}
+
+/// Deletes cached AI summaries. Returns how many were deleted.
+#[tauri::command]
+pub async fn clear_ai_cache(intelligence: State<'_, Intelligence>) -> Result<u64, CommandError> {
+    Ok(intelligence.service().clear_cache().await?)
 }

@@ -76,3 +76,15 @@ pub fn http_post(
 pub fn play_alert_mp3(_mp3: &[u8], _volume: f64) -> Result<(), Error> {
     Err(Error)
 }
+
+pub fn load_secret_from(_resource: &str) -> Result<Option<String>, Error> {
+    Ok(None)
+}
+
+pub fn store_secret_in(_resource: &str, _secret: &str) -> Result<(), Error> {
+    Err(Error)
+}
+
+pub fn delete_secret_in(_resource: &str) -> Result<(), Error> {
+    Ok(())
+}

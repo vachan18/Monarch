@@ -62,6 +62,7 @@ Monarch/
 │   ├── monarch-hook-runtime/      # Shared by hook connectors: delivery, buffer, redaction, config files
 │   ├── monarch-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
 │   ├── monarch-events/            # Normalized event model + validation (Rust)
+│   ├── monarch-insights/          # Analytics, fact digests, optional AI summaries (no Tauri, no OS calls)
 │   ├── monarch-notify/            # Notification policy (no Tauri, no OS calls)
 │   └── monarch-storage/           # SQLite access + embedded migrations
 │       └── migrations/             #   append-only SQL migrations
@@ -79,7 +80,7 @@ Monarch/
 
 ### Dependency rules
 
-- `monarch-events`, `monarch-storage`, `monarch-engine` and `monarch-notify` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
+- `monarch-events`, `monarch-storage`, `monarch-engine`, `monarch-notify` and `monarch-insights` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
 - Only `apps/desktop/src-tauri` depends on Tauri. It wires crates together; it holds no business logic.
 - Agent integrations depend on the event schema, never on each other.
 - The UI talks to the backend only through Tauri commands/events allowed by `capabilities/`.
@@ -185,12 +186,20 @@ event bus ─► Notifier: classify ─► decide ─► dedup ─► notificati
 - **Click-to-open**: a toast's `Activated` handler shows the dashboard, emits `notification-activated` (the Notifications screen opens with that alert focused and its session details expanded) and marks it read. Clicking a toast later from the Windows notification center launches Monarch normally, which opens the dashboard.
 - **Approvals**: permission alerts name the waiting agent and session and tell the user to respond there. No Monarch control approves, denies or answers a prompt; dismissing an alert only removes it from Monarch's history.
 
+### Intelligence (`crates/monarch-insights`, `src-tauri/src/insights.rs`)
+
+Two layers that are never mixed: **observed facts**, computed locally from stored events, and an optional **AI interpretation** of those facts.
+
+- **Analytics** (`analytics.rs`): SQL aggregates (`activity_counts`, `daily_sessions`, `session_totals`, `live_sessions` in `monarch-storage`) grouped by local day (the caller passes the UTC offset), agent, project, kind and outcome; folded in Rust into totals, agent and project breakdowns, every day of the period and 7-day weeks ending today. Definitions are documented in the module; rates use only reported outcomes and are `null` without data.
+- **Facts** (`facts.rs`, `sanitize.rs`): events become `FactEvent`s whose text is re-redacted (shared `Redactor` + absolute paths reduced to file names, URLs to hosts, e-mail addresses removed, bounded length). `Digest` produces the "Observed" sentences; `observed_context` builds notification context from the session's latest notable steps.
+- **AI** (`service.rs`, `prompt.rs`, `provider.rs`, `limiter.rs`): `Prompt` holds rules (facts only, no percentages, plain prose) plus observed lines and up to 60 event lines. `provider.rs` builds and parses requests for Google AI (`generateContent`, `x-goog-api-key`), Groq (OpenAI-compatible chat completions, bearer key) and Anthropic (Messages API, `x-api-key`) without I/O. `InsightsService::generate` checks the AI switch and key, then the `ai_summaries` cache (keyed by scope, input hash, provider and model), then takes the single in-flight permit and the per-minute/per-day `RateLimiter`, sends through the injected `Transport` on a blocking thread, and passes the answer through `Prompt::accept` (markdown stripped, sentence limit, sentences with percentages absent from the input dropped).
+- **Desktop** (`insights.rs`): API keys per provider in Credential Manager (`Monarch AI (<provider>)`), HTTPS through WinRT `HttpClient` (45 s, 512 KiB cap). The notification worker submits a `ContextJob` after the toast and audio have been dispatched; a bounded queue (32, dropped when full) feeds one worker that stores `observed_context` and, if enabled, `ai_context`, then emits `notifications-changed`.
+
 ### Planned components
 
 | Component           | Phase | Notes                                                     |
 | ------------------- | ----- | --------------------------------------------------------- |
 | Live UI data source | 2     | Replace the preview `DataSource` with one fed by `/v1/ws` |
-| AI summaries        | 6     | Provider-independent adapters; preference UI is a preview |
 
 ## Architectural decisions
 
@@ -263,6 +272,11 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 **Decision:** Antigravity hooks are synchronous and their stdout is parsed, so Monarch's hook always prints a valid, neutral response before doing any work: `{"decision":"allow"}` for `PreToolUse` (defer to the next hook or the default policy, never `auto_approve`) and `{}` for every other event, then delivers with a 300 ms connect timeout.
 **Why:** An empty or invalid response risks being treated as a failed hook, and a slow one delays the agent. Answering first means delivery problems can never change what Antigravity decides.
+
+### AD-15: AI summarizes observed facts, on demand, and never replaces them
+
+**Decision:** AI providers receive only the locally built, sanitized fact digest and event lines — never raw events, code, prompts or paths — and their answer is shown beside the facts, labelled as an interpretation. Summaries are generated on explicit request (notification context only when separately enabled), cached by exact input and limited per minute and per day. The provider HTTP format lives in a pure module; transport and key storage are injected.
+**Why:** It keeps Monarch useful without any AI account, bounds cost and data exposure, makes caching exact (same facts → same request → cache hit), and lets every provider adapter be tested without network access. Filtering unsupported percentages enforces the rule that Monarch never reports invented progress.
 
 ### AD-14: Notifications use WinRT directly; Monarch owns the alert sound
 

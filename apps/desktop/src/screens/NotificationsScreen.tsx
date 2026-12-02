@@ -3,8 +3,10 @@ import {
   CheckCheck,
   CheckCircle2,
   CircleX,
+  Eye,
   Hand,
   Info,
+  Sparkles,
   Trash2,
   X,
   type LucideIcon,
@@ -13,12 +15,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type Ref } from "react";
 import type { ScreenProps } from "../app/AppShell";
 import { PageHeader } from "../components/PageHeader";
+import { SummaryPanel } from "../components/SummaryPanel";
 import { EmptyState, ErrorState, PageSkeleton } from "../components/StateViews";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Segmented } from "../components/ui/segmented";
 import { Tooltip } from "../components/ui/tooltip";
+import { useInsightsClient } from "../data/InsightsContext";
 import { useNotificationCenter } from "../data/NotificationCenter";
 import { AGENT_META } from "../domain/agents";
 import { filterNotifications, type NotificationView } from "../domain/selectors";
@@ -207,6 +211,7 @@ function NotificationItem({
           )}
         </p>
         <p className="mt-0.5 text-xs leading-5 text-muted">{n.body}</p>
+        <NotificationContext notification={n} />
         <p className="mt-1 text-[11px] text-subtle">
           {n.agent && `${AGENT_META[n.agent].label} · `}
           {formatRelative(n.createdAtMs, nowMs)}
@@ -248,8 +253,36 @@ function NotificationItem({
   );
 }
 
+/** Context added after the alert: observed steps (facts) and, if enabled, an AI reading. */
+function NotificationContext({ notification: n }: { notification: AppNotification }) {
+  if (!n.observedContext && !n.aiContext) return null;
+  return (
+    <div className="mt-1.5 flex flex-col gap-1 text-xs leading-5">
+      {n.observedContext && (
+        <p className="text-muted">
+          <span className="mr-1.5 inline-flex items-center gap-1 text-subtle">
+            <Eye aria-hidden="true" className="size-3" />
+            Observed:
+          </span>
+          {n.observedContext}
+        </p>
+      )}
+      {n.aiContext && (
+        <p className="text-muted">
+          <span className="mr-1.5 inline-flex items-center gap-1 text-accent-strong">
+            <Sparkles aria-hidden="true" className="size-3" />
+            AI interpretation:
+          </span>
+          {n.aiContext}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** The session a notification came from. Monarch only points to it: approvals happen there. */
 function SessionDetails({ id, notification: n }: { id: string; notification: AppNotification }) {
+  const insights = useInsightsClient();
   const agent = n.agent ? AGENT_META[n.agent].label : "the agent";
   return (
     <div id={id} className="mt-3 rounded-lg border border-line bg-canvas/50 p-3 text-xs">
@@ -271,6 +304,14 @@ function SessionDetails({ id, notification: n }: { id: string; notification: App
         <dt className="text-subtle">Session</dt>
         <dd className="font-mono break-all">{n.sessionId}</dd>
       </dl>
+      {insights && n.agent && n.sessionId && (
+        <div className="mt-3 border-t border-line pt-3">
+          <SummaryPanel
+            client={insights}
+            scope={{ kind: "session", agent: n.agent, sessionId: n.sessionId }}
+          />
+        </div>
+      )}
     </div>
   );
 }

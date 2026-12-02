@@ -82,6 +82,10 @@ export interface AppNotification {
   priority?: "low" | "normal" | "high" | "critical";
   /** Workspace of the session that raised it, when known. */
   workspace?: string;
+  /** Recent steps before the alert, built locally from recorded events (facts). */
+  observedContext?: string;
+  /** Optional AI interpretation of the same events. Always shown labelled as AI. */
+  aiContext?: string;
 }
 
 export interface DailyActivity {

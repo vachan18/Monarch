@@ -2,12 +2,13 @@ import { MotionConfig } from "motion/react";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { AppShell } from "./app/AppShell";
 import type { Screen } from "./app/navigation";
-import { PreferencesProvider } from "./app/preferences";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { DataProvider } from "./data/DataProvider";
+import { InsightsProvider } from "./data/InsightsContext";
 import { NotificationCenterProvider } from "./data/NotificationCenter";
 import type { DataSource } from "./data/source";
 import { useDesktopSettings } from "./hooks/useDesktopSettings";
+import { createInsightsClient, type InsightPreferences, type InsightsClient } from "./lib/insights";
 import { createNotificationClient, type NotificationPreferences } from "./lib/notifications";
 import { isDesktopRuntime, type DesktopSettings, type SettingsClient } from "./lib/settings";
 import { SettingsScreen, type SettingKey } from "./screens/SettingsScreen";
@@ -25,12 +26,20 @@ interface AppProps {
   source: DataSource;
   /** Overrides the notification backend (tests). Defaults to the desktop backend when present. */
   notificationClient?: ReturnType<typeof createNotificationClient> | null;
+  /** Overrides the intelligence backend (tests). Defaults to the desktop backend when present. */
+  insightsClient?: InsightsClient | null;
   previewControls?: ReactNode;
   initialScreen?: Screen;
 }
 
 /** Dashboard window. Activity comes from `source`; desktop settings from the Tauri backend. */
-export function App({ source, previewControls, initialScreen, notificationClient }: AppProps) {
+export function App({
+  source,
+  previewControls,
+  initialScreen,
+  notificationClient,
+  insightsClient,
+}: AppProps) {
   const { state, run } = useDesktopSettings();
   const onChange = useCallback(
     (key: SettingKey, value: boolean) => run((client) => SETTERS[key](client, value)),
@@ -40,6 +49,19 @@ export function App({ source, previewControls, initialScreen, notificationClient
     (preferences: NotificationPreferences) =>
       run((client) => client.setNotificationPreferences(preferences)),
     [run],
+  );
+  const onInsightPreferencesChange = useCallback(
+    (preferences: InsightPreferences) => run((client) => client.setInsightPreferences(preferences)),
+    [run],
+  );
+  const insights = useMemo(
+    () =>
+      insightsClient !== undefined
+        ? insightsClient
+        : isDesktopRuntime()
+          ? createInsightsClient()
+          : null,
+    [insightsClient],
   );
   const notifications = useMemo(
     () =>
@@ -53,9 +75,9 @@ export function App({ source, previewControls, initialScreen, notificationClient
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider delayDuration={300}>
-        <PreferencesProvider>
-          <DataProvider source={source}>
-            <NotificationCenterProvider client={notifications}>
+        <DataProvider source={source}>
+          <NotificationCenterProvider client={notifications}>
+            <InsightsProvider client={insights}>
               <AppShell
                 initialScreen={initialScreen}
                 previewControls={previewControls}
@@ -64,12 +86,14 @@ export function App({ source, previewControls, initialScreen, notificationClient
                     desktop={state}
                     onDesktopChange={onChange}
                     onNotificationPreferencesChange={onNotificationPreferencesChange}
+                    onInsightPreferencesChange={onInsightPreferencesChange}
+                    insightsClient={insights}
                   />
                 }
               />
-            </NotificationCenterProvider>
-          </DataProvider>
-        </PreferencesProvider>
+            </InsightsProvider>
+          </NotificationCenterProvider>
+        </DataProvider>
       </TooltipProvider>
     </MotionConfig>
   );
