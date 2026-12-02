@@ -5,6 +5,7 @@ import {
   CirclePlay,
   FlaskConical,
   Hammer,
+  Info,
   ShieldQuestion,
   Wrench,
   type LucideIcon,
@@ -24,6 +25,7 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   session_ended: "Session ended",
   build_completed: "Build finished",
   test_completed: "Tests finished",
+  activity_noted: "Activity",
 };
 
 const EVENT_ICON: Record<EventKind, LucideIcon> = {
@@ -36,6 +38,7 @@ const EVENT_ICON: Record<EventKind, LucideIcon> = {
   session_ended: CircleStop,
   build_completed: Hammer,
   test_completed: FlaskConical,
+  activity_noted: Info,
 };
 
 const SEVERITY: Record<Severity, string> = {

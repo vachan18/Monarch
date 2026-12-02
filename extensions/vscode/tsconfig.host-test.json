@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src/host-test",
+    "outDir": "out/host-test",
+    "sourceMap": false
+  },
+  "include": ["src/host-test"]
+}

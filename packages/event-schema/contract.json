@@ -10,7 +10,8 @@
     "agent_error",
     "session_ended",
     "build_completed",
-    "test_completed"
+    "test_completed",
+    "activity_noted"
   ],
   "outcomeKinds": ["activity_completed", "build_completed", "test_completed"],
   "outcomes": ["success", "failure"],

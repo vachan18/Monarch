@@ -2,13 +2,13 @@
 
 How Monarch receives activity from each coding agent. Every integration translates provider signals into the normalized [`AgentEvent`](EVENT_SCHEMA.md) and submits it to the local event service. Integrations are independent of each other.
 
-| Agent                    | Status          | Mechanism                                   |
-| ------------------------ | --------------- | ------------------------------------------- |
-| Claude Code              | Implemented     | Official lifecycle hooks (command hooks)    |
-| VS Code / GitHub Copilot | Planned (Ph. 4) | Documented VS Code Extension APIs only      |
-| Google Antigravity       | Implemented     | Documented Antigravity hooks (`hooks.json`) |
+| Agent                    | Status      | Mechanism                                   |
+| ------------------------ | ----------- | ------------------------------------------- |
+| Claude Code              | Implemented | Official lifecycle hooks (command hooks)    |
+| VS Code / GitHub Copilot | Implemented | VS Code extension (stable Extension API)    |
+| Google Antigravity       | Implemented | Documented Antigravity hooks (`hooks.json`) |
 
-Delivery, buffering, redaction and config-file editing are shared by the hook-based connectors through [`crates/monarch-hook-runtime`](../crates/monarch-hook-runtime). Everything provider-specific — payload schema, event mapping, hook configuration format — stays in each connector's own crate.
+Delivery, buffering, redaction and config-file editing are shared by the hook-based connectors through [`crates/monarch-hook-runtime`](../crates/monarch-hook-runtime). Everything provider-specific — payload schema, event mapping, hook configuration format — stays in each connector's own crate. The VS Code extension runs inside VS Code and is written in TypeScript; it ports the same redaction rules and delivery semantics.
 
 ## Claude Code
 
@@ -207,3 +207,87 @@ The same as for Claude Code, in `%APPDATA%\com.monarch.desktop\connectors\antigr
 - Unit tests in each module of `crates/monarch-antigravity` (payload parsing incl. protobuf JSON variants, mapping, neutral responses, `hooks.json` install/repair/remove and quoting, workspace registry, health) and `crates/monarch-hook-runtime`.
 - `crates/monarch-antigravity/tests/hooks.rs`: 14 payload fixtures delivered to a real event engine over loopback HTTP: a full conversation with session state transitions, project attribution in a multi-root workspace, tool failures and stop errors, `PreToolUse`/`PostToolUse` correlation, de-duplication, concurrent conversations, and buffering while Monarch has not started, stops and restarts on another port. Private data planted in the fixtures is asserted to never reach Monarch.
 - Manual end-to-end check: the built executable run through `cmd.exe /d /s /c` with the generated command line (paths with spaces and parentheses) and fixture payloads on stdin: correct responses, exit code 0, events buffered without private data.
+
+## VS Code / GitHub Copilot
+
+Extension: [`extensions/vscode`](../extensions/vscode), published as **Monarch Connector** (`monarch.monarch-vscode`). User guide: [`extensions/vscode/README.md`](../extensions/vscode/README.md).
+
+### Installing
+
+Build the package with `pnpm --filter monarch-vscode package` (creates `extensions/vscode/monarch-connector.vsix`) and install it with **Extensions → … → Install from VSIX** or `code --install-extension monarch-connector.vsix`. The extension activates after VS Code starts (`onStartupFinished`) and needs nothing from Monarch's settings: it reads the port and token from `event-service.json` in Monarch's data directory (`%APPDATA%\com.monarch.desktop` on Windows; `monarch.dataDirectory` or `MONARCH_DATA_DIR` override it). It is a UI extension (`extensionKind: ["ui"]`), so in remote windows it still runs on the computer where Monarch runs.
+
+### What VS Code and Copilot expose
+
+Only stable, documented APIs are used:
+
+| Signal                         | API                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Extension activation, shutdown | `activate` / `deactivate`                                                                              |
+| Workspace folders              | `workspace.workspaceFolders`, `workspace.onDidChangeWorkspaceFolders`                                  |
+| Terminals                      | `window.onDidOpenTerminal`, `window.onDidCloseTerminal`                                                |
+| Terminal commands              | `window.onDidStartTerminalShellExecution`, `window.onDidEndTerminalShellExecution` (shell integration) |
+| Tasks                          | `tasks.onDidStartTask`, `tasks.onDidEndTaskProcess` (exit code), `tasks.onDidEndTask`                  |
+| Saves                          | `workspace.onDidSaveTextDocument`                                                                      |
+| Copilot agent status           | Language Model Tool API: `contributes.languageModelTools` + `lm.registerTool`                          |
+
+**Copilot.** There is no stable extension API to observe Copilot chats or agent sessions: the chat API only lets an extension answer requests addressed to its own participant, and the language model API has no request events. Monarch therefore does not read Copilot conversations, storage or processes. Instead it contributes the tool `monarch_report_status` (`#monarchStatus`), available to the Copilot agent only when `monarch.copilot.statusTool` is on. The agent calls it when it starts, needs input, finishes or fails — if instructed to (see the extension README); VS Code asks the user to confirm each call unless they chose **Always Allow**. Copilot status is therefore model-reported and only as complete as the agent's tool use.
+
+Copilot **agent hooks** (`~/.copilot/hooks`, `.github/hooks/*.json`) also exist, but they are in preview, and their input and exit-code reference lives in GitHub's documentation. A hook-based Copilot connector would be a separate desktop connector like Claude Code and Antigravity; it is not implemented. The Copilot harness also reads a repository's `.claude/settings.json` hooks; Monarch's Claude Code hooks live in the user settings file, so they are not triggered by Copilot.
+
+### Event mapping
+
+Every VS Code window is one session with a random id (`vscode-<uuid>`); Copilot status reports from that window use their own session (`vscode-copilot-<uuid>`). `workspace` is the workspace folder the activity belongs to (the task's folder, the saved file's folder, the terminal's working directory), else the first folder.
+
+| Signal                               | Event kind                                | Tool        | Summary (examples)                                         | Outcome        |
+| ------------------------------------ | ----------------------------------------- | ----------- | ---------------------------------------------------------- | -------------- |
+| Extension activated / forwarding on  | `session_started`                         |             | `VS Code opened demo`                                      |                |
+| No task or command running           | `task_completed`                          |             | `Idle: no tasks or commands running`                       |                |
+| Window closing / forwarding off      | `session_ended`                           |             | `VS Code window closed`                                    |                |
+| Folder added / removed               | `activity_noted`                          | `Workspace` | `Folder added: api`                                        |                |
+| Terminal opened / closed             | `activity_noted`                          | `Terminal`  | `Terminal opened: pwsh`                                    |                |
+| Command started / ended              | `activity_started` / `activity_completed` | `Terminal`  | `Running a command in pwsh`, `npm failed (exit 1) in pwsh` | from exit code |
+| Task started / ended                 | `activity_started` / `activity_completed` | `Task`      | `Task started: npm: build`, `Task test failed (exit 1)`    | from exit code |
+| Build / Test group task ended        | also `build_completed` / `test_completed` | `Task`      | `Build task npm: build succeeded`                          | from exit code |
+| File saved                           | `activity_noted`                          | `Editor`    | `Saved main.rs` or `Saved a file`                          |                |
+| `#monarchStatus` `started`           | `activity_started`                        | `Copilot`   | `Copilot started working`                                  |                |
+| `#monarchStatus` `waiting_for_input` | `permission_required`                     | `Copilot`   | `Copilot is waiting for your input`                        |                |
+| `#monarchStatus` `completed`         | `task_completed`                          | `Copilot`   | `Copilot finished the task`                                |                |
+| `#monarchStatus` `failed`            | `agent_error`                             | `Copilot`   | `Copilot stopped with an error`                            |                |
+
+Notes:
+
+- **Session state.** Terminals, saves and folder changes are `activity_noted` and never change the state. A window is `running` while a task or terminal command runs; when none is left, the idle `task_completed` makes it `completed`, so an idle window does not turn `disconnected` and a window closed while idle ends `completed`. Closing while work runs ends it `interrupted`.
+- **Exit codes.** `0` is `success`, anything else `failure`; when VS Code reports no exit code (a task without a process, a command whose shell integration could not tell), `outcome` is omitted.
+- **Task terminals.** The task system opens or reuses a terminal right before a task starts, and the task's own command appears there as a shell execution that never reports an end. A terminal opened within 1.5 s before a task starts (or a terminal opened moments ago in which a command starts while a task runs) is treated as the task's: its open/close and commands are not reported, because the task events cover them. A user terminal opened in that window just before an unrelated task would be misclassified the same way.
+- **Duplicates.** Each event gets a random id once and keeps it through retries and restarts, so the event service stores it once. A task end is reported once per execution. Saves of the same file within 10 s are reported once (auto-save).
+- Terminal commands need shell integration; without it only terminal open/close is reported. Nothing about progress is derived.
+
+### Privacy
+
+Settings (all application-scoped, so a workspace cannot change them): `monarch.enabled`; `monarch.events.workspace|terminals|terminalCommands|tasks|fileSaves`; `monarch.privacy.includeFileNames` (default on), `monarch.privacy.includeCommandNames` (default **off**); `monarch.copilot.statusTool` and `monarch.copilot.includeSummaries` (both default **off**); `monarch.dataDirectory` (machine-scoped).
+
+- Never sent: file contents, folder paths of saved files, command lines and arguments (with `includeCommandNames` only the program name, e.g. `npm`, and only if it is a plain name), terminal output, prompts, Copilot conversations. The Copilot tool's summary is model-written and dropped unless `includeSummaries` is on.
+- Task names, terminal names, file names, program names and Copilot summaries go through the same redaction as the hook connectors (a TypeScript port of `monarch-hook-runtime/src/redact.rs`), using the sensitive environment variables of the extension host, and are limited to one line of 120 characters.
+- The log (**Monarch Connector** output channel) records event kinds and delivery problems, never the token or summaries.
+
+### Delivery and connector health
+
+Events are sent one at a time, oldest first, to `http://127.0.0.1:<port>/v1/events` (500 ms connect, 7 s total). Accepted (202) and duplicate (200) answers remove the event; validation errors (400, 403, 413, 415, 422) drop it with a log line; everything else is retried with backoff (1, 2, 5, 10, 30 s) while events are pending, and the service file is read again after each failure in case Monarch restarted on another port. Nothing polls when the queue is empty: a file watcher on `event-service.json`, which Monarch rewrites at every start, triggers a health check (`GET /v1/health`) and delivery.
+
+- At most 500 events wait in memory; when full, the oldest are dropped (counted in the tooltip).
+- On shutdown the extension sends `session_ended` and tries to deliver for up to 1.5 s. Anything left is written to `pending-<id>.jsonl` in the extension's global storage and claimed (atomic rename) by the next VS Code window that starts. Events kept only in memory are lost if VS Code crashes.
+
+The status bar item shows **Connected**, **Waiting for Monarch** (no service file: Monarch never started), **Disconnected** (service file present, Monarch not answering; events are kept) or **Needs attention** (unreadable service file or refused token), plus pending, delivered, rejected and dropped counts. Clicking it offers Reconnect, turning forwarding on or off, settings and the log. The desktop app does not yet show a VS Code connector card; its sessions appear like any other agent's.
+
+### Requirements and limitations
+
+- VS Code 1.100 or later. Verified with VS Code 1.148 on Windows.
+- The extension and Monarch must run on the same computer (loopback only).
+- Copilot activity is only visible when the agent calls `#monarchStatus`; Copilot chat without the tool, inline completions and other extensions' agents are not observed.
+- Undelivered events survive a normal VS Code shutdown but not a crash.
+
+### Tests
+
+- Unit tests (`extensions/vscode/src/*.test.ts`, Vitest): redaction parity with the Rust runtime, mapping and contract validity (`packages/event-schema/contract.json`), transport against a loopback HTTP server (headers, timeouts, status classification), the delivery queue (ordering, backoff, reconnect, token errors, bounds, flush), the pending-event store (multi-window claims, corrupt lines, stale claims).
+- `crates/monarch-engine/tests/vscode_extension.rs`: events generated by the extension's mapper (`extensions/vscode/fixtures/window-sessions.json`, kept in sync by `fixture.test.ts`) replayed through a real event engine: all accepted, re-sends de-duplicated, session states as described above (idle window `completed`, window closed mid-task `interrupted`), planted secret never stored.
+- `pnpm --filter monarch-vscode test:host`: the built extension in a real VS Code extension host (isolated profile, `MONARCH_DATA_DIR` in a temporary directory) against a fake event service that starts only after VS Code: terminals, a shell-integration command, failing, build and secret-named tasks, a save, the Copilot tool and shutdown; checks buffering and reconnection, authentication and `Host`, every event kind, no duplicates or task-command double reports, redaction, the idle signal and the final `session_ended`. It needs a local VS Code installation and is not part of CI.

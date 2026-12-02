@@ -1,0 +1,9 @@
+# Only dist/, media/, package.json, README.md and LICENSE are packaged.
+src/**
+out/**
+fixtures/**
+node_modules/**
+dist/**/*.map
+tsconfig*.json
+.vscode-test/**
+*.vsix

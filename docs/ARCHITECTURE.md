@@ -9,7 +9,7 @@ This document describes the **current** structure and marks planned components e
 ```text
  Claude Code ──(hooks)───────┐  monarch-claude-code: hook payload → AgentEvent
  Antigravity ──(hooks)───────┤  monarch-antigravity: hook payload → AgentEvent
- VS Code ext ──(Extension API)┘  planned
+ VS Code ext ──(Extension API)┘  extensions/vscode: editor signals → AgentEvent (TypeScript)
                               │
                               ▼  POST /v1/events — 127.0.0.1 only, bearer token, 16 KiB limit
                   ┌──────────────────────────────┐
@@ -68,7 +68,10 @@ Monarch/
 │       ├── contract.json           #   cross-language source of truth (enums, limits)
 │       └── fixtures/               #   sample events tested by both languages
 ├── extensions/
-│   └── vscode/                     # VS Code extension (skeleton; Copilot integration planned)
+│   └── vscode/                     # Monarch Connector: VS Code extension (mapping, delivery, status bar)
+│       ├── src/                    #   pure modules (text, mapping, transport, queue) + VS Code wiring
+│       ├── src/host-test/          #   end-to-end test in a real VS Code extension host
+│       └── fixtures/               #   mapper output replayed by monarch-engine's tests
 └── docs/                           # Architecture and schema documentation
 ```
 
@@ -156,13 +159,20 @@ Translates Antigravity hook payloads into `AgentEvent`s and delivers them; manag
 - **Workspaces:** the folders Monarch configured are remembered in the connector directory for diagnostics, repair and removal.
 - **Desktop:** `connectors.rs` installs/removes global and workspace hooks and reports health (`get_antigravity_status`, `set_antigravity_enabled`, `add_antigravity_workspace`, `remove_antigravity_workspace`, dashboard window only). Buffered events are delivered at app start, as for Claude Code.
 
+### VS Code extension (`extensions/vscode`)
+
+Runs inside VS Code (a UI extension, so it stays on the local machine in remote windows) and talks to Monarch only through the local event service. It shares the event types with `packages/event-schema` (type-only, so the packaged extension needs no bundler) and ports the hook runtime's redaction rules. Details: [INTEGRATIONS.md](INTEGRATIONS.md#vs-code--github-copilot).
+
+- **Pure core:** `text.ts` (redaction, bounds), `mapping.ts` (VS Code signals → `AgentEvent`), `transport.ts` (service file, loopback HTTP), `queue.ts` (ordered delivery, backoff, health), `pendingStore.ts` (undelivered events across restarts). Unit-tested without VS Code.
+- **VS Code wiring:** `extension.ts` subscribes to stable API events, tracks running tasks and commands for the idle signal, and renders health in the status bar; `copilotTool.ts` is the opt-in `#monarchStatus` language model tool.
+- **Desktop:** no desktop code is involved; sessions appear with agent `vscode`.
+
 ### Planned components
 
-| Component                 | Phase | Notes                                                                 |
-| ------------------------- | ----- | --------------------------------------------------------------------- |
-| Live UI data source       | 2     | Replace the preview `DataSource` with one fed by `/v1/ws`             |
-| VS Code / Copilot adapter | 4     | Documented VS Code Extension APIs only; no private Copilot APIs       |
-| Desktop notifications     | 6     | The tray/dashboard preference exists; delivery is not implemented yet |
+| Component             | Phase | Notes                                                                 |
+| --------------------- | ----- | --------------------------------------------------------------------- |
+| Live UI data source   | 2     | Replace the preview `DataSource` with one fed by `/v1/ws`             |
+| Desktop notifications | 6     | The tray/dashboard preference exists; delivery is not implemented yet |
 
 ## Architectural decisions
 

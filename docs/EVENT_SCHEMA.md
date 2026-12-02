@@ -54,17 +54,18 @@ Field names are camelCase. Enum values are snake_case. Unknown fields are reject
 
 ## Event kinds
 
-| Value                 | Meaning                                                           | `outcome` |
-| --------------------- | ----------------------------------------------------------------- | --------- |
-| `session_started`     | An agent session began or was resumed                             | —         |
-| `activity_started`    | The agent started a unit of work, such as running a tool          | —         |
-| `activity_completed`  | A unit of work finished                                           | optional  |
-| `permission_required` | The agent is blocked until the user approves an action or answers | —         |
-| `task_completed`      | The agent finished the task it was given and is idle              | —         |
-| `agent_error`         | The agent reported an error that stopped its current work         | —         |
-| `session_ended`       | An agent session ended                                            | —         |
-| `build_completed`     | A build run by the agent finished                                 | optional  |
-| `test_completed`      | A test run by the agent finished                                  | optional  |
+| Value                 | Meaning                                                                          | `outcome` |
+| --------------------- | -------------------------------------------------------------------------------- | --------- |
+| `session_started`     | An agent session began or was resumed                                            | —         |
+| `activity_started`    | The agent started a unit of work, such as running a tool                         | —         |
+| `activity_completed`  | A unit of work finished                                                          | optional  |
+| `permission_required` | The agent is blocked until the user approves an action or answers                | —         |
+| `task_completed`      | The agent finished the task it was given and is idle                             | —         |
+| `agent_error`         | The agent reported an error that stopped its current work                        | —         |
+| `session_ended`       | An agent session ended                                                           | —         |
+| `build_completed`     | A build run by the agent finished                                                | optional  |
+| `test_completed`      | A test run by the agent finished                                                 | optional  |
+| `activity_noted`      | Something observed that is not a unit of work (a saved file, an opened terminal) | —         |
 
 Which provider signals map to which kind is defined by each adapter and documented in [INTEGRATIONS.md](INTEGRATIONS.md) (Claude Code: [event mapping](INTEGRATIONS.md#event-mapping)). Adapters must not invent signals a provider does not offer. For example, there are no progress percentages, and `outcome` is omitted when the provider does not report one.
 
@@ -85,15 +86,15 @@ The event engine derives a lifecycle state for every `(agent, sessionId)`. State
 
 Transitions (implemented and unit-tested in `crates/monarch-engine/src/session.rs`):
 
-| Event                                    | New state                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `session_started`                        | `starting` (also reopens an ended session: agents reuse the id when resuming)         |
-| `activity_started`, `activity_completed` | `running`                                                                             |
-| `permission_required`                    | `waiting_for_input`                                                                   |
-| `task_completed`                         | `completed`                                                                           |
-| `agent_error`                            | `failed`                                                                              |
-| `session_ended`                          | `interrupted` if `running`/`waiting_for_input`; stays `failed`; otherwise `completed` |
-| `build_completed`, `test_completed`      | unchanged (informational); a `disconnected` session becomes `detected`                |
+| Event                                                 | New state                                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `session_started`                                     | `starting` (also reopens an ended session: agents reuse the id when resuming)         |
+| `activity_started`, `activity_completed`              | `running`                                                                             |
+| `permission_required`                                 | `waiting_for_input`                                                                   |
+| `task_completed`                                      | `completed`                                                                           |
+| `agent_error`                                         | `failed`                                                                              |
+| `session_ended`                                       | `interrupted` if `running`/`waiting_for_input`; stays `failed`; otherwise `completed` |
+| `build_completed`, `test_completed`, `activity_noted` | unchanged (informational); a `disconnected` session becomes `detected`                |
 
 Rules that make the engine robust to missing and out-of-order events:
 
@@ -125,6 +126,7 @@ Events carry metadata, not content. Adapters must not put prompts, file contents
 
 ### Version history
 
+- **v2, addition** — Event kind `activity_noted` (informational, no state change), first used by the VS Code extension. Backward compatible: `schemaVersion` stays `2`, existing adapters are unaffected, and no migration is needed because kinds are stored as text.
 - **v2** — Event kinds replaced by `session_started`, `activity_started`, `activity_completed`, `permission_required`, `task_completed`, `agent_error`, `session_ended`, `build_completed`, `test_completed`; optional `outcome` added. No adapter had shipped v1, so the engine accepts only v2. Stored v1 rows are mapped by migration `20261203000000_event_engine.sql` (`tool_started`/`prompt_submitted` → `activity_started`, `tool_completed` → `activity_completed`, `notification` → `permission_required`, `turn_completed` → `task_completed`).
 - **v1** — Initial schema.
 

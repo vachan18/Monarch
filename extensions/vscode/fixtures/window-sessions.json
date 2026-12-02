@@ -1,0 +1,250 @@
+[
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-01",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "session_started",
+    "occurredAtMs": 1764547201000,
+    "workspace": "C:\\work\\demo",
+    "summary": "VS Code opened demo"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-02",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "task_completed",
+    "occurredAtMs": 1764547202000,
+    "workspace": "C:\\work\\demo",
+    "summary": "Idle: no tasks or commands running"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-03",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_noted",
+    "occurredAtMs": 1764547203000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Terminal",
+    "summary": "Terminal opened: pwsh"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-04",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_started",
+    "occurredAtMs": 1764547204000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Terminal",
+    "summary": "Running npm in pwsh"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-05",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_completed",
+    "occurredAtMs": 1764547205000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Terminal",
+    "summary": "npm failed (exit 1) in pwsh",
+    "outcome": "failure"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-06",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "task_completed",
+    "occurredAtMs": 1764547206000,
+    "workspace": "C:\\work\\demo",
+    "summary": "Idle: no tasks or commands running"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-07",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_started",
+    "occurredAtMs": 1764547207000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Task",
+    "summary": "Task started: npm: build"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-08",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_completed",
+    "occurredAtMs": 1764547208000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Task",
+    "summary": "Task npm: build succeeded",
+    "outcome": "success"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-09",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "build_completed",
+    "occurredAtMs": 1764547209000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Task",
+    "summary": "Build task npm: build succeeded",
+    "outcome": "success"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-10",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "task_completed",
+    "occurredAtMs": 1764547210000,
+    "workspace": "C:\\work\\demo",
+    "summary": "Idle: no tasks or commands running"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-11",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_noted",
+    "occurredAtMs": 1764547211000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Editor",
+    "summary": "Saved main.rs"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-12",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_started",
+    "occurredAtMs": 1764547212000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Task",
+    "summary": "Task started: deploy --token [REDACTED]"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-13",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_completed",
+    "occurredAtMs": 1764547213000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Task",
+    "summary": "Task deploy --token [REDACTED] succeeded",
+    "outcome": "success"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-14",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "task_completed",
+    "occurredAtMs": 1764547214000,
+    "workspace": "C:\\work\\demo",
+    "summary": "Idle: no tasks or commands running"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-15",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "activity_noted",
+    "occurredAtMs": 1764547215000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Terminal",
+    "summary": "Terminal closed: pwsh"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-16",
+    "agent": "vscode",
+    "sessionId": "vscode-copilot-window-a",
+    "kind": "activity_started",
+    "occurredAtMs": 1764547216000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Copilot",
+    "summary": "Copilot: Fixing the login test"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-17",
+    "agent": "vscode",
+    "sessionId": "vscode-copilot-window-a",
+    "kind": "permission_required",
+    "occurredAtMs": 1764547217000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Copilot",
+    "summary": "Copilot is waiting for your input"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-18",
+    "agent": "vscode",
+    "sessionId": "vscode-copilot-window-a",
+    "kind": "task_completed",
+    "occurredAtMs": 1764547218000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Copilot",
+    "summary": "Copilot finished the task"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-19",
+    "agent": "vscode",
+    "sessionId": "vscode-window-a",
+    "kind": "session_ended",
+    "occurredAtMs": 1764547219000,
+    "workspace": "C:\\work\\demo",
+    "summary": "VS Code window closed"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-20",
+    "agent": "vscode",
+    "sessionId": "vscode-window-b",
+    "kind": "session_started",
+    "occurredAtMs": 1764547220000,
+    "workspace": "C:\\work\\demo",
+    "summary": "VS Code opened demo"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-21",
+    "agent": "vscode",
+    "sessionId": "vscode-window-b",
+    "kind": "task_completed",
+    "occurredAtMs": 1764547221000,
+    "workspace": "C:\\work\\demo",
+    "summary": "Idle: no tasks or commands running"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-22",
+    "agent": "vscode",
+    "sessionId": "vscode-window-b",
+    "kind": "activity_started",
+    "occurredAtMs": 1764547222000,
+    "workspace": "C:\\work\\demo",
+    "toolName": "Task",
+    "summary": "Task started: cargo test"
+  },
+  {
+    "schemaVersion": 2,
+    "eventId": "vsc-fixture-23",
+    "agent": "vscode",
+    "sessionId": "vscode-window-b",
+    "kind": "session_ended",
+    "occurredAtMs": 1764547223000,
+    "workspace": "C:\\work\\demo",
+    "summary": "VS Code window closed"
+  }
+]

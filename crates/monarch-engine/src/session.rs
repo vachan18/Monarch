@@ -10,8 +10,8 @@
 //!    never move the state backwards. This makes out-of-order delivery after retries harmless.
 //! 3. **Ended sessions** only change state on `session_started` (agents reuse the id when a
 //!    session is resumed). Other late events are recorded without reopening the session.
-//! 4. `build_completed` / `test_completed` are informational: they keep the current state, but
-//!    a `disconnected` session that is heard from again becomes `detected`.
+//! 4. `build_completed` / `test_completed` / `activity_noted` are informational: they keep the
+//!    current state, but a `disconnected` session that is heard from again becomes `detected`.
 
 use monarch_events::{EventKind, SessionState};
 use monarch_storage::SessionRecord;
@@ -34,10 +34,12 @@ pub fn next_state(current: SessionState, kind: EventKind) -> SessionState {
             S::Failed => S::Failed,
             S::Detected | S::Starting | S::Completed | S::Disconnected => S::Completed,
         },
-        EventKind::BuildCompleted | EventKind::TestCompleted => match current {
-            S::Disconnected => S::Detected,
-            other => other,
-        },
+        EventKind::BuildCompleted | EventKind::TestCompleted | EventKind::ActivityNoted => {
+            match current {
+                S::Disconnected => S::Detected,
+                other => other,
+            }
+        }
     }
 }
 
@@ -107,7 +109,9 @@ fn current_tool(previous: Option<&str>, event: &NormalizedEvent) -> Option<Strin
             .tool_name
             .clone()
             .or_else(|| previous.map(str::to_owned)),
-        EventKind::BuildCompleted | EventKind::TestCompleted => previous.map(str::to_owned),
+        EventKind::BuildCompleted | EventKind::TestCompleted | EventKind::ActivityNoted => {
+            previous.map(str::to_owned)
+        }
         EventKind::SessionStarted
         | EventKind::ActivityCompleted
         | EventKind::TaskCompleted
@@ -279,11 +283,37 @@ mod tests {
     }
 
     #[test]
+    fn noted_activity_never_changes_the_state() {
+        use EventKind as K;
+        let completed = run(&[event(K::SessionStarted, 1), event(K::TaskCompleted, 2)]);
+        let noted = apply(Some(&completed), &event(K::ActivityNoted, 3), None);
+        assert_eq!(noted.state, SessionState::Completed);
+        assert_eq!(noted.state_changed_at_ms, 2);
+        assert_eq!(noted.last_event_at_ms, 3);
+        // So a session closed after only noted activity ends as completed, not interrupted.
+        let closed = apply(Some(&noted), &event(K::SessionEnded, 4), None);
+        assert_eq!(closed.state, SessionState::Completed);
+
+        let mut running = run(&[event(K::ActivityStarted, 1)]);
+        running.current_tool = Some("Task".to_owned());
+        let still = apply(Some(&running), &event(K::ActivityNoted, 2), None);
+        assert_eq!(still.state, SessionState::Running);
+        assert_eq!(still.current_tool.as_deref(), Some("Task"));
+
+        let fresh = apply(None, &event(K::ActivityNoted, 1), None);
+        assert_eq!(fresh.state, SessionState::Detected);
+    }
+
+    #[test]
     fn disconnected_sessions_recover_on_new_events() {
         let mut session = run(&[event(EventKind::ActivityStarted, 1)]);
         session.state = SessionState::Disconnected;
         assert_eq!(
             apply(Some(&session), &event(EventKind::TestCompleted, 2), None).state,
+            SessionState::Detected
+        );
+        assert_eq!(
+            apply(Some(&session), &event(EventKind::ActivityNoted, 2), None).state,
             SessionState::Detected
         );
         assert_eq!(

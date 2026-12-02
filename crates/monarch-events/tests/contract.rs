@@ -69,6 +69,7 @@ fn all_event_kinds() -> Vec<EventKind> {
         EventKind::SessionEnded,
         EventKind::BuildCompleted,
         EventKind::TestCompleted,
+        EventKind::ActivityNoted,
     ];
     for kind in &all {
         match kind {
@@ -80,7 +81,8 @@ fn all_event_kinds() -> Vec<EventKind> {
             | EventKind::AgentError
             | EventKind::SessionEnded
             | EventKind::BuildCompleted
-            | EventKind::TestCompleted => {}
+            | EventKind::TestCompleted
+            | EventKind::ActivityNoted => {}
         }
     }
     all

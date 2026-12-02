@@ -114,6 +114,9 @@ importers:
 
   extensions/vscode:
     devDependencies:
+      '@monarch/event-schema':
+        specifier: workspace:*
+        version: link:../../packages/event-schema
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
@@ -123,6 +126,9 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0))
 
   packages/event-schema:
     devDependencies:
