@@ -9,7 +9,7 @@ publish.workspace = true
 
 [dependencies]
 monarch-events = { workspace = true }
-getrandom = { workspace = true }
+monarch-hook-runtime = { workspace = true }
 serde = { workspace = true }
 # `preserve_order` keeps the user's key order when Claude Code's settings.json is rewritten.
 serde_json = { workspace = true, features = ["preserve_order"] }

@@ -18,7 +18,7 @@ use tauri::{App, AppHandle, Manager, RunEvent};
 use tracing_subscriber::EnvFilter;
 
 use crate::config::{AppConfig, ConfigError};
-use crate::connectors::{ClaudeCodeConnector, Connectors};
+use crate::connectors::{AntigravityConnector, ClaudeCodeConnector, Connectors};
 use crate::settings::SettingsStore;
 
 /// Passed by the Windows startup entry so Monarch starts in the tray without opening the
@@ -95,6 +95,10 @@ pub fn run() {
             commands::show_dashboard,
             commands::get_claude_code_status,
             commands::set_claude_code_enabled,
+            commands::get_antigravity_status,
+            commands::set_antigravity_enabled,
+            commands::add_antigravity_workspace,
+            commands::remove_antigravity_workspace,
         ])
         .on_window_event(windows::handle_window_event)
         .setup(|app| {
@@ -182,20 +186,32 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         async move { store.run_writer().await }
     });
     let engine = start_event_engine(&config, database.clone())?;
-    let claude_code = match app.path().home_dir() {
-        Ok(home_dir) => Some(Arc::new(ClaudeCodeConnector::new(
-            &config.data_dir,
-            &home_dir,
-        ))),
+    let (claude_code, antigravity) = match app.path().home_dir() {
+        Ok(home_dir) => (
+            Some(Arc::new(ClaudeCodeConnector::new(
+                &config.data_dir,
+                &home_dir,
+            ))),
+            Some(Arc::new(AntigravityConnector::new(
+                &config.data_dir,
+                &home_dir,
+            ))),
+        ),
         Err(error) => {
-            tracing::warn!(%error, "home directory not found; the Claude Code integration is unavailable");
-            None
+            tracing::warn!(%error, "home directory not found; agent integrations are unavailable");
+            (None, None)
         }
     };
     if let Some(connector) = &claude_code {
         connector.deliver_buffered_events(engine.handle().clone());
     }
-    app.manage(Connectors { claude_code });
+    if let Some(connector) = &antigravity {
+        connector.deliver_buffered_events(engine.handle().clone());
+    }
+    app.manage(Connectors {
+        claude_code,
+        antigravity,
+    });
     app.manage(EngineState(Mutex::new(Some(engine))));
     app.manage(database);
     app.manage(SettingsWriter(writer));

@@ -11,11 +11,19 @@ describe("connector client", () => {
     await client.claudeCodeStatus();
     await client.setClaudeCodeEnabled(true);
     await client.setClaudeCodeEnabled(false);
+    await client.antigravityStatus();
+    await client.setAntigravityEnabled(true);
+    await client.addAntigravityWorkspace("D:/work/demo");
+    await client.removeAntigravityWorkspace("D:/work/demo");
 
     expect(invoke.mock.calls).toEqual([
       ["get_claude_code_status"],
       ["set_claude_code_enabled", { enabled: true }],
       ["set_claude_code_enabled", { enabled: false }],
+      ["get_antigravity_status"],
+      ["set_antigravity_enabled", { enabled: true }],
+      ["add_antigravity_workspace", { workspace: "D:/work/demo" }],
+      ["remove_antigravity_workspace", { workspace: "D:/work/demo" }],
     ]);
   });
 
@@ -24,6 +32,11 @@ describe("connector client", () => {
     const client = createConnectorClient(invoke as never);
     await client.claudeCodeStatus();
     await client.setClaudeCodeEnabled(true);
+    await client.antigravityStatus();
+    await client.setAntigravityEnabled(true);
+    await client.addAntigravityWorkspace("D:/work");
+    await client.removeAntigravityWorkspace("D:/work");
+    expect(invoke).toHaveBeenCalledTimes(6);
     for (const [command] of invoke.mock.calls as unknown as [string][]) {
       expect(buildRs).toContain(`"${command}"`);
       const permission = `allow-${command.replaceAll("_", "-")}`;

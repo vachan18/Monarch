@@ -1,6 +1,6 @@
 //! Removes secrets from the short texts Monarch stores and displays.
 //!
-//! Summaries are built from metadata (a tool description Claude wrote, a file name, a task
+//! Summaries are built from metadata (a tool description the agent wrote, a file name, a task
 //! title), not from prompts or tool output, but those texts can still quote a credential, for
 //! example `Run curl with token=…`. Every free-text part of a summary goes through
 //! [`Redactor::redact`], which replaces:

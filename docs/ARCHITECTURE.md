@@ -8,7 +8,7 @@ This document describes the **current** structure and marks planned components e
 
 ```text
  Claude Code ──(hooks)───────┐  monarch-claude-code: hook payload → AgentEvent
- Antigravity ──(hooks)───────┤  planned
+ Antigravity ──(hooks)───────┤  monarch-antigravity: hook payload → AgentEvent
  VS Code ext ──(Extension API)┘  planned
                               │
                               ▼  POST /v1/events — 127.0.0.1 only, bearer token, 16 KiB limit
@@ -56,7 +56,9 @@ Monarch/
 │           ├── src/config.rs       #   environment configuration
 │           └── capabilities/       #   per-window permissions (least privilege)
 ├── crates/
-│   ├── monarch-claude-code/       # Claude Code hooks connector (mapping, redaction, buffer, installer)
+│   ├── monarch-antigravity/       # Antigravity hooks connector (mapping, hooks.json installer, workspaces)
+│   ├── monarch-claude-code/       # Claude Code hooks connector (mapping, settings.json installer)
+│   ├── monarch-hook-runtime/      # Shared by hook connectors: delivery, buffer, redaction, config files
 │   ├── monarch-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
 │   ├── monarch-events/            # Normalized event model + validation (Rust)
 │   └── monarch-storage/           # SQLite access + embedded migrations
@@ -130,11 +132,29 @@ Receives events from local adapters, maintains sessions and projects, persists e
 
 ### Claude Code connector (`crates/monarch-claude-code`)
 
-Translates Claude Code hook payloads into `AgentEvent`s and delivers them; manages Monarch's entries in Claude Code's `settings.json`. Depends only on `monarch-events`. Details, event mapping and the settings format: [INTEGRATIONS.md](INTEGRATIONS.md#claude-code).
+Translates Claude Code hook payloads into `AgentEvent`s and delivers them; manages Monarch's entries in Claude Code's `settings.json`. Depends on `monarch-events` and `monarch-hook-runtime`. Details, event mapping and the settings format: [INTEGRATIONS.md](INTEGRATIONS.md#claude-code).
 
 - **Hook process:** Claude Code runs `monarch-desktop.exe --monarch-claude-code-hook --data-dir <dir>`. `main.rs` dispatches this before the Tauri app is built. The process parses the payload (metadata only), maps and redacts it, and posts it to the event service with a minimal blocking loopback HTTP client. It never writes to stdout and always exits 0.
 - **Buffer:** undelivered events go to a bounded JSONL spool (500 events, OS file lock). It is drained by later hooks and by the desktop app at startup, through `EngineHandle::submit`.
 - **Desktop:** `connectors.rs` installs/removes the hooks and reports health (`get_claude_code_status`, `set_claude_code_enabled`, dashboard window only).
+
+### Hook runtime (`crates/monarch-hook-runtime`)
+
+The provider-independent half of every hook-based connector. Depends only on `monarch-events`.
+
+- `delivery`: post an event or buffer it, then drain the buffer; per-connector timeouts and drain limit.
+- `transport`: minimal blocking HTTP/1.1 client, loopback only, reads `event-service.json`.
+- `spool`: bounded JSONL buffer with an OS file lock; `local_state`: last delivery error.
+- `redact`, `text`: secret redaction and bounded single-line summaries.
+- `config_file`: read (BOM, size limit) and back-up-then-rename write of an agent's JSON config.
+
+### Antigravity connector (`crates/monarch-antigravity`)
+
+Translates Antigravity hook payloads into `AgentEvent`s and delivers them; manages Monarch's `monarch` entry in the global `~/.gemini/config/hooks.json` and in workspace `.agents/hooks.json` files. Depends on `monarch-events` and `monarch-hook-runtime`. Details: [INTEGRATIONS.md](INTEGRATIONS.md#google-antigravity).
+
+- **Hook process:** Antigravity runs `monarch-desktop.exe --monarch-antigravity-hook --data-dir <dir>` through `cmd.exe`. `main.rs` dispatches it before the Tauri app is built. Because Antigravity waits for hooks and reads their stdout, the process first writes a neutral response (`{"decision":"allow"}` for `PreToolUse`, `{}` otherwise), then delivers with short timeouts. It always exits 0.
+- **Workspaces:** the folders Monarch configured are remembered in the connector directory for diagnostics, repair and removal.
+- **Desktop:** `connectors.rs` installs/removes global and workspace hooks and reports health (`get_antigravity_status`, `set_antigravity_enabled`, `add_antigravity_workspace`, `remove_antigravity_workspace`, dashboard window only). Buffered events are delivered at app start, as for Claude Code.
 
 ### Planned components
 
@@ -142,7 +162,6 @@ Translates Claude Code hook payloads into `AgentEvent`s and delivers them; manag
 | ------------------------- | ----- | --------------------------------------------------------------------- |
 | Live UI data source       | 2     | Replace the preview `DataSource` with one fed by `/v1/ws`             |
 | VS Code / Copilot adapter | 4     | Documented VS Code Extension APIs only; no private Copilot APIs       |
-| Antigravity adapter       | 5     | Documented Antigravity hooks                                          |
 | Desktop notifications     | 6     | The tray/dashboard preference exists; delivery is not implemented yet |
 
 ## Architectural decisions
@@ -206,3 +225,13 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 **Decision:** The Claude Code connector registers exec-form `async` command hooks that run `monarch-desktop.exe --monarch-claude-code-hook`, handled in `main()` before Tauri starts. The hook delivers over the existing HTTP endpoint and buffers to a bounded on-disk spool when Monarch is unreachable. Only handlers whose first argument is the Monarch marker are ever added or removed from `settings.json`.
 **Why:** The executable always exists at a known path in development and installed builds, so no separate sidecar must be bundled and kept in sync. Exec form avoids shell quoting and injection. `async` hooks never delay Claude Code and their output is ignored, so the integration is structurally unable to approve or block anything. Reusing `POST /v1/events` keeps a single authenticated ingestion path; the spool turns Monarch downtime into delayed rather than lost events.
 **Revisit when:** Claude Code offers a push mechanism that needs no process per event, or hook volume makes process start-up cost noticeable.
+
+### AD-12: Hook connectors share a runtime crate; provider logic stays separate
+
+**Decision:** Delivery, buffering, redaction, text bounding and config-file editing live in `monarch-hook-runtime`. Each connector crate (`monarch-claude-code`, `monarch-antigravity`) owns only its payload schema, event mapping, hook configuration format and health rules, and connectors do not depend on each other.
+**Why:** The Antigravity connector needed the same delivery guarantees as Claude Code (at-least-once, bounded buffer, redaction). Copying the code would have let the two drift; depending on the Claude Code crate would have coupled unrelated integrations.
+
+### AD-13: The Antigravity hook answers neutrally and synchronously
+
+**Decision:** Antigravity hooks are synchronous and their stdout is parsed, so Monarch's hook always prints a valid, neutral response before doing any work: `{"decision":"allow"}` for `PreToolUse` (defer to the next hook or the default policy, never `auto_approve`) and `{}` for every other event, then delivers with a 300 ms connect timeout.
+**Why:** An empty or invalid response risks being treated as a failed hook, and a slow one delays the agent. Answering first means delivery problems can never change what Antigravity decides.

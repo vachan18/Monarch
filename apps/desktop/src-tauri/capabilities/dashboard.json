@@ -12,6 +12,10 @@
     "allow-set-notifications-enabled",
     "allow-set-launch-on-startup",
     "allow-get-claude-code-status",
-    "allow-set-claude-code-enabled"
+    "allow-set-claude-code-enabled",
+    "allow-get-antigravity-status",
+    "allow-set-antigravity-enabled",
+    "allow-add-antigravity-workspace",
+    "allow-remove-antigravity-workspace"
   ]
 }

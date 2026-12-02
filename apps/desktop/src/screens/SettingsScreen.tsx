@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 import { usePreferences, type Preferences } from "../app/preferences";
 import { AgentIcon } from "../components/AgentBadge";
+import { AntigravityConnectorCard } from "../components/AntigravityConnectorCard";
 import { ClaudeCodeConnectorCard } from "../components/ClaudeCodeConnectorCard";
 import { PageHeader } from "../components/PageHeader";
 import { ConnectionBadge } from "../components/StatusIndicator";
@@ -85,6 +86,7 @@ export function SettingsScreen({ desktop, onDesktopChange }: SettingsScreenProps
             </CardContent>
           </Card>
           <ClaudeCodeConnectorCard />
+          <AntigravityConnectorCard />
           <IntegrationsCard />
         </div>
       </div>

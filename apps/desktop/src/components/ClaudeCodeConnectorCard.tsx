@@ -2,24 +2,13 @@ import { useId } from "react";
 import type { ConnectorState } from "../hooks/useClaudeCodeConnector";
 import { useClaudeCodeConnector } from "../hooks/useClaudeCodeConnector";
 import { useNow } from "../hooks/useNow";
-import type { ConnectorHealth } from "../lib/connectors";
 import { formatRelative } from "../lib/format";
 import { AgentIcon } from "./AgentBadge";
+import { HEALTH_BADGE } from "./connectorHealth";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Switch } from "./ui/switch";
-
-const HEALTH_BADGE: Record<
-  ConnectorHealth,
-  { label: string; tone: "neutral" | "accent" | "success" | "warning" | "error" }
-> = {
-  off: { label: "Off", tone: "neutral" },
-  waiting: { label: "Waiting", tone: "accent" },
-  healthy: { label: "Connected", tone: "success" },
-  degraded: { label: "Degraded", tone: "warning" },
-  error: { label: "Needs attention", tone: "error" },
-};
 
 /** Claude Code integration: on/off, repair and health. */
 export function ClaudeCodeConnectorCard() {
