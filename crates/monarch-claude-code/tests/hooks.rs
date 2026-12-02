@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use monarch_claude_code::hook::{HookConfig, HookOutcome, handle};
+use monarch_claude_code::hook::{self, HookOutcome, handle};
 use monarch_claude_code::mapping::{MappingContext, map_hook};
 use monarch_claude_code::redact::Redactor;
 use monarch_claude_code::spool::Spool;
@@ -216,7 +216,7 @@ async fn start_service(data_dir: &Path, db: Option<Database>) -> Service {
 /// Runs one fixture through the blocking hook path, as the hook process would.
 async fn run(data_dir: &Path, name: &str, now_ms: i64) -> HookOutcome {
     let input = fixture(name);
-    let config = HookConfig::new(data_dir.to_path_buf());
+    let config = hook::config(data_dir.to_path_buf());
     let ctx = context(now_ms, &now_ms.to_string());
     tokio::task::spawn_blocking(move || handle(&input, &ctx, &config))
         .await
@@ -326,7 +326,7 @@ async fn concurrent_sessions_stay_separate() {
         if session == other {
             input.tool_use_id = input.tool_use_id.map(|id| format!("{id}-other"));
         }
-        let config = HookConfig::new(dir.path().to_path_buf());
+        let config = hook::config(dir.path().to_path_buf());
         let ctx = context(at, &at.to_string());
         let outcome = tokio::task::spawn_blocking(move || handle(&input, &ctx, &config))
             .await

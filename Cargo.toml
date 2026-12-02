@@ -11,9 +11,11 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
+monarch-antigravity = { path = "crates/monarch-antigravity" }
 monarch-claude-code = { path = "crates/monarch-claude-code" }
 monarch-engine = { path = "crates/monarch-engine" }
 monarch-events = { path = "crates/monarch-events" }
+monarch-hook-runtime = { path = "crates/monarch-hook-runtime" }
 monarch-storage = { path = "crates/monarch-storage" }
 
 # Desktop shell

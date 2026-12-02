@@ -12,6 +12,10 @@ const COMMANDS: &[&str] = &[
     "show_dashboard",
     "get_claude_code_status",
     "set_claude_code_enabled",
+    "get_antigravity_status",
+    "set_antigravity_enabled",
+    "add_antigravity_workspace",
+    "remove_antigravity_workspace",
 ];
 
 fn main() {

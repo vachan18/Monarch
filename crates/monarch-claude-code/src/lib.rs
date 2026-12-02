@@ -9,9 +9,10 @@
 //!    and tool output are skipped while parsing and never stored,
 //! 2. maps it to a normalized [`monarch_events::AgentEvent`] ([`mapping`]), redacting secrets
 //!    from every free-text summary ([`redact`]),
-//! 3. posts it to the local event service ([`transport`]), or appends it to a bounded on-disk
-//!    buffer when Monarch is not reachable ([`spool`]), and delivers buffered events once the
-//!    service answers again.
+//! 3. posts it to the local event service, or appends it to a bounded on-disk buffer when
+//!    Monarch is not reachable, and delivers buffered events once the service answers again.
+//!    Delivery, buffering and redaction are shared with the other hook-based connectors
+//!    (`monarch-hook-runtime`).
 //!
 //! The hook never writes to stdout and always exits 0, and it is registered as an `async` hook,
 //! so Claude Code ignores its output: Monarch cannot approve, deny or block anything.
@@ -23,22 +24,21 @@ pub mod hook;
 pub mod install;
 pub mod mapping;
 pub mod payload;
-pub mod redact;
-pub mod spool;
 pub mod status;
-pub mod transport;
+
+pub use monarch_hook_runtime::{DATA_DIR_ARG, redact, spool, transport};
 
 use std::path::{Path, PathBuf};
 
 /// First argument of the hook command. Also identifies Monarch's own entries in
 /// `settings.json`, so they can be updated or removed without touching other hooks.
 pub const HOOK_ARG: &str = "--monarch-claude-code-hook";
-/// Argument that carries the Monarch data directory to the hook process.
-pub const DATA_DIR_ARG: &str = "--data-dir";
+/// Name of the connector directory.
+pub const CONNECTOR_NAME: &str = "claude-code";
 
 /// Directory, inside the Monarch data directory, holding the connector's local state
 /// (buffered events and the last delivery error).
 #[must_use]
 pub fn connector_dir(data_dir: &Path) -> PathBuf {
-    data_dir.join("connectors").join("claude-code")
+    monarch_hook_runtime::connector_dir(data_dir, CONNECTOR_NAME)
 }

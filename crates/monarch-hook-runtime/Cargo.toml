@@ -1,0 +1,22 @@
+[package]
+name = "monarch-hook-runtime"
+description = "Shared runtime for Monarch's hook-based agent connectors: delivery, buffering, redaction and config-file editing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+monarch-events = { workspace = true }
+getrandom = { workspace = true }
+serde = { workspace = true }
+# `preserve_order` keeps the user's key order when an agent's config file is rewritten.
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

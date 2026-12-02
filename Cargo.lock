@@ -2373,12 +2373,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "monarch-antigravity"
+version = "0.1.0"
+dependencies = [
+ "monarch-engine",
+ "monarch-events",
+ "monarch-hook-runtime",
+ "monarch-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
 name = "monarch-claude-code"
 version = "0.1.0"
 dependencies = [
- "getrandom 0.3.4",
  "monarch-engine",
  "monarch-events",
+ "monarch-hook-runtime",
  "monarch-storage",
  "serde",
  "serde_json",
@@ -2391,9 +2406,11 @@ dependencies = [
 name = "monarch-desktop"
 version = "0.1.0"
 dependencies = [
+ "monarch-antigravity",
  "monarch-claude-code",
  "monarch-engine",
  "monarch-events",
+ "monarch-hook-runtime",
  "monarch-storage",
  "serde",
  "serde_json",
@@ -2435,6 +2452,18 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "monarch-hook-runtime"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "monarch-events",
+ "serde",
+ "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 

@@ -1,0 +1,14 @@
+{
+  "hookEventName": "Stop",
+  "conversationId": "8b3e6f2a-1c4d-4e5f-9a7b-2d1c0e9f8a76",
+  "workspacePaths": ["C:\\work\\demo", "C:\\work\\shared-lib"],
+  "transcriptPath": "C:\\Users\\dev\\.gemini\\antigravity\\brain\\8b3e6f2a-1c4d-4e5f-9a7b-2d1c0e9f8a76\\.system_generated\\logs\\transcript.jsonl",
+  "artifactDirectoryPath": "C:\\Users\\dev\\.gemini\\antigravity\\brain\\8b3e6f2a-1c4d-4e5f-9a7b-2d1c0e9f8a76",
+  "modelName": "gemini-3.6-flash-medium",
+  "lastUserInput": "PRIVATE: fix the login bug, my password is hunter2",
+  "cwd": "C:\\work\\demo",
+  "executionNum": 1,
+  "terminationReason": "ERROR",
+  "error": "model request failed: 500 Internal Server Error (key AIzaSyA-SECRET)",
+  "continuationActive": true
+}

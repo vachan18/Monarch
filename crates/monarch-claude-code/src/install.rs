@@ -16,10 +16,9 @@
 //! - **Cannot decide anything.** Every handler except `SessionEnd` is `async`: Claude Code
 //!   does not wait for it and ignores its output. The hook also never writes to stdout.
 
-use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use monarch_hook_runtime::config_file::{self, ConfigFileError};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
@@ -63,11 +62,6 @@ pub const HOOK_EVENTS: [HookEvent; 11] = [
     },
 ];
 
-/// Largest settings file read.
-const MAX_SETTINGS_BYTES: u64 = 4 * 1024 * 1024;
-const BACKUP_SUFFIX: &str = "monarch-backup";
-const TEMP_SUFFIX: &str = "monarch-tmp";
-
 /// Whether Monarch's hooks are present.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -83,22 +77,10 @@ pub enum InstallState {
 
 #[derive(Debug, thiserror::Error)]
 pub enum InstallError {
-    #[error("could not access {}: {source}", path.display())]
-    Io {
-        path: PathBuf,
-        #[source]
-        source: std::io::Error,
-    },
-    #[error("{} is not valid JSON ({source}); fix or remove it, then try again", path.display())]
-    InvalidJson {
-        path: PathBuf,
-        #[source]
-        source: serde_json::Error,
-    },
+    #[error(transparent)]
+    File(#[from] ConfigFileError),
     #[error("`{0}` in Claude Code settings has an unexpected format; it was not changed")]
     UnexpectedShape(String),
-    #[error("{} is larger than expected; it was not changed", .0.display())]
-    TooLarge(PathBuf),
     #[error("path is not valid Unicode: {}", .0.display())]
     NonUnicodePath(PathBuf),
 }
@@ -303,36 +285,7 @@ pub fn apply_install(root: &mut Value, command: &HookCommand) -> Result<(), Inst
 ///
 /// See [`InstallError`].
 pub fn read_settings(path: &Path) -> Result<Option<(Vec<u8>, Value)>, InstallError> {
-    let file = match fs::File::open(path) {
-        Ok(file) => file,
-        Err(source) if source.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(source) => {
-            return Err(InstallError::Io {
-                path: path.to_path_buf(),
-                source,
-            });
-        }
-    };
-    let mut bytes = Vec::new();
-    file.take(MAX_SETTINGS_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|source| InstallError::Io {
-            path: path.to_path_buf(),
-            source,
-        })?;
-    if bytes.len() as u64 > MAX_SETTINGS_BYTES {
-        return Err(InstallError::TooLarge(path.to_path_buf()));
-    }
-    let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    let value = if text.iter().all(u8::is_ascii_whitespace) {
-        Value::Object(Map::new())
-    } else {
-        serde_json::from_slice(text).map_err(|source| InstallError::InvalidJson {
-            path: path.to_path_buf(),
-            source,
-        })?
-    };
-    Ok(Some((bytes, value)))
+    Ok(config_file::read_json(path)?)
 }
 
 /// Installation state of the settings file and whether `disableAllHooks` is set.
@@ -387,41 +340,15 @@ pub fn uninstall(path: &Path) -> Result<bool, InstallError> {
 }
 
 fn write_settings(path: &Path, original: Option<&[u8]>, root: &Value) -> Result<(), InstallError> {
-    let io_error = |source| InstallError::Io {
-        path: path.to_path_buf(),
-        source,
-    };
-    let mut contents =
-        serde_json::to_string_pretty(root).map_err(|source| InstallError::InvalidJson {
-            path: path.to_path_buf(),
-            source,
-        })?;
-    contents.push('\n');
-
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(io_error)?;
-    }
-    if let Some(original) = original {
-        fs::write(sibling(path, BACKUP_SUFFIX), original).map_err(io_error)?;
-    }
-    let temp = sibling(path, TEMP_SUFFIX);
-    fs::write(&temp, contents).map_err(io_error)?;
-    fs::rename(&temp, path).map_err(|source| {
-        let _ = fs::remove_file(&temp);
-        io_error(source)
-    })
-}
-
-/// `settings.json` → `settings.json.<suffix>`.
-fn sibling(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(".");
-    name.push(suffix);
-    PathBuf::from(name)
+    Ok(config_file::write_json(path, original, root)?)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
+    use monarch_hook_runtime::config_file::{BACKUP_SUFFIX, TEMP_SUFFIX, sibling};
+
     use super::*;
 
     fn command() -> HookCommand {
@@ -578,11 +505,11 @@ mod tests {
         fs::write(&path, "{ \"hooks\": ").expect("write");
         assert!(matches!(
             install(&path, &command()),
-            Err(InstallError::InvalidJson { .. })
+            Err(InstallError::File(ConfigFileError::InvalidJson { .. }))
         ));
         assert!(matches!(
             uninstall(&path),
-            Err(InstallError::InvalidJson { .. })
+            Err(InstallError::File(ConfigFileError::InvalidJson { .. }))
         ));
         assert_eq!(fs::read_to_string(&path).expect("read"), "{ \"hooks\": ");
     }

@@ -1,11 +1,11 @@
 //! Bounded on-disk buffer for events that could not be delivered.
 //!
 //! When Monarch is not running (or busy), the hook appends the event to `spool.jsonl` in the
-//! connector directory instead of losing it. The next hook invocation that delivers an event,
+//! connector's directory instead of losing it. The next hook invocation that delivers an event,
 //! and the desktop app on startup, send the buffered events oldest first.
 //!
 //! - **Bounded:** at most [`MAX_SPOOLED_EVENTS`]; when full, the oldest events are dropped.
-//! - **Concurrent:** Claude Code runs hooks in parallel, so every read-modify-write holds an
+//! - **Concurrent:** agents run hooks in parallel, so every read-modify-write holds an
 //!   exclusive OS lock on `spool.lock`. A process that finds the spool being drained skips
 //!   draining instead of waiting.
 //! - **At-least-once:** an event is removed only after the service acknowledged it (or rejected

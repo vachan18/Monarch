@@ -19,17 +19,14 @@
 //! means Claude finished and is idle, which `Stop` already reported.
 
 use monarch_events::{
-    AgentEvent, AgentKind, EventKind, MAX_ID_LEN, MAX_SUMMARY_LEN, MAX_TOOL_NAME_LEN,
-    MAX_WORKSPACE_LEN, Outcome, SCHEMA_VERSION,
+    AgentEvent, AgentKind, EventKind, MAX_ID_LEN, MAX_TOOL_NAME_LEN, MAX_WORKSPACE_LEN, Outcome,
+    SCHEMA_VERSION,
 };
+pub use monarch_hook_runtime::text::MAX_SUMMARY_CHARS;
+use monarch_hook_runtime::text::{file_name, single_line, truncate_chars, url_host};
 
 use crate::payload::{HookInput, ToolInput};
 use crate::redact::Redactor;
-
-/// Summaries are short labels for the timeline and widget.
-pub const MAX_SUMMARY_CHARS: usize = 160;
-/// Free-text parts inside a summary (a description, a task title) are shorter still.
-const MAX_DETAIL_CHARS: usize = 120;
 
 /// Environment and identity inputs to the mapping, injected for deterministic tests.
 #[derive(Debug, Clone)]
@@ -277,60 +274,7 @@ fn stop_failure_summary(error: Option<&str>) -> String {
 
 /// Redacted, single-line, bounded free text; `None` if nothing remains.
 fn detail(text: &str, ctx: &MappingContext) -> Option<String> {
-    let flat: String = text
-        .chars()
-        .map(|c| if c.is_control() { ' ' } else { c })
-        .collect();
-    let redacted = ctx.redactor.redact(flat.trim());
-    let collapsed = redacted.split_whitespace().collect::<Vec<_>>().join(" ");
-    (!collapsed.is_empty()).then(|| truncate_chars(&collapsed, MAX_DETAIL_CHARS))
-}
-
-/// The last component of a Windows or Unix path.
-fn file_name(path: &str) -> Option<String> {
-    let name = path.rsplit(['\\', '/']).next()?.trim();
-    (!name.is_empty()).then(|| name.to_owned())
-}
-
-/// The host of an `http(s)` URL, without user info or port.
-fn url_host(url: &str) -> Option<String> {
-    let rest = url.split_once("://")?.1;
-    let authority = rest.split(['/', '?', '#']).next()?;
-    let host_port = authority.rsplit('@').next()?;
-    let host = match host_port.rsplit_once(':') {
-        Some((host, port)) if port.chars().all(|c| c.is_ascii_digit()) => host,
-        _ => host_port,
-    };
-    let valid = !host.is_empty()
-        && host.len() <= 253
-        && host
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '[' | ']' | ':'));
-    valid.then(|| host.to_ascii_lowercase())
-}
-
-/// A trimmed single-line value that fits `max_bytes`, or `None`.
-fn single_line(value: &str, max_bytes: usize) -> Option<String> {
-    let value = value.trim();
-    (!value.is_empty() && value.len() <= max_bytes && !value.chars().any(char::is_control))
-        .then(|| value.to_owned())
-}
-
-/// Truncates to `max` characters (and [`MAX_SUMMARY_LEN`] bytes), ending with `…`.
-fn truncate_chars(text: &str, max: usize) -> String {
-    let fits = text.chars().count() <= max && text.len() <= MAX_SUMMARY_LEN;
-    if fits {
-        return text.to_owned();
-    }
-    let mut out = String::new();
-    for c in text.chars().take(max.saturating_sub(1)) {
-        if out.len() + c.len_utf8() + '…'.len_utf8() > MAX_SUMMARY_LEN {
-            break;
-        }
-        out.push(c);
-    }
-    out.push('…');
-    out
+    monarch_hook_runtime::text::detail(text, &ctx.redactor)
 }
 
 #[cfg(test)]
@@ -483,7 +427,7 @@ mod tests {
             "{summary}"
         );
         assert!(summary.ends_with('…'));
-        assert!(summary.chars().count() <= MAX_DETAIL_CHARS);
+        assert!(summary.chars().count() <= monarch_hook_runtime::text::MAX_DETAIL_CHARS);
         assert_eq!(event.validate(), Ok(()));
     }
 
@@ -566,14 +510,5 @@ mod tests {
             event.summary.as_deref(),
             Some("Task completed: Implement login")
         );
-    }
-
-    #[test]
-    fn helpers() {
-        assert_eq!(file_name("C:\\a\\b.rs").as_deref(), Some("b.rs"));
-        assert_eq!(file_name("/a/b/").as_deref(), None);
-        assert_eq!(url_host("http://[::1]:8080/x").as_deref(), Some("[::1]"));
-        assert_eq!(url_host("not a url"), None);
-        assert_eq!(truncate_chars("héllo", 3), "hé…");
     }
 }
