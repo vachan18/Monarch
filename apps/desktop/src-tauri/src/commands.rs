@@ -6,12 +6,18 @@
 
 use monarch_antigravity::status::ConnectorStatus as AntigravityStatus;
 use monarch_claude_code::status::ConnectorStatus;
-use monarch_storage::Database;
+use std::sync::Arc;
+
+use monarch_notify::{NotificationPreferences, Priority};
+use monarch_storage::{Database, NotificationRecord, StorageError};
 use serde::{Serialize, Serializer};
 use tauri::{AppHandle, State};
 
 use crate::actions::{self, ActionError, SettingsView};
 use crate::connectors::{AntigravityConnector, ClaudeCodeConnector, ConnectorError, Connectors};
+use crate::notifications::elevenlabs::{CloudStatus, KeyError};
+use crate::notifications::{self, NotificationService, SystemStatus, VoiceInfo};
+use crate::settings::SettingsStore;
 use crate::windows;
 
 /// Errors cross the IPC boundary as plain messages.
@@ -21,6 +27,12 @@ pub enum CommandError {
     Action(#[from] ActionError),
     #[error(transparent)]
     Connector(#[from] ConnectorError),
+    #[error("could not update the notification history: {0}")]
+    Storage(#[from] StorageError),
+    #[error("could not save the ElevenLabs API key: {0}")]
+    Voice(#[from] KeyError),
+    #[error("background task failed: {0}")]
+    Task(String),
 }
 
 impl Serialize for CommandError {
@@ -156,4 +168,137 @@ pub async fn remove_antigravity_workspace(
     let connector = antigravity(&connectors)?;
     connector.remove_workspace(workspace).await?;
     Ok(connector.status(&db).await?)
+}
+
+/// Replaces the notification preferences (priorities, sound, voice, quiet hours, agents).
+#[tauri::command]
+pub fn set_notification_preferences(
+    app: AppHandle,
+    preferences: NotificationPreferences,
+) -> SettingsView {
+    actions::set_notification_preferences(&app, preferences)
+}
+
+/// The most recent notifications, newest first.
+#[tauri::command]
+pub async fn get_notification_history(
+    db: State<'_, Database>,
+) -> Result<Vec<NotificationRecord>, CommandError> {
+    Ok(db.recent_notifications(notifications::LIST_LIMIT).await?)
+}
+
+#[tauri::command]
+pub async fn set_notification_read(
+    app: AppHandle,
+    db: State<'_, Database>,
+    id: i64,
+    read: bool,
+) -> Result<(), CommandError> {
+    if db
+        .set_notification_read(id, read, notifications::now_ms())
+        .await?
+    {
+        notifications::emit_changed(&app);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn mark_all_notifications_read(
+    app: AppHandle,
+    db: State<'_, Database>,
+) -> Result<(), CommandError> {
+    if db
+        .mark_all_notifications_read(notifications::now_ms())
+        .await?
+        > 0
+    {
+        notifications::emit_changed(&app);
+    }
+    Ok(())
+}
+
+/// Removes one notification from the history. It does not answer the agent.
+#[tauri::command]
+pub async fn dismiss_notification(
+    app: AppHandle,
+    db: State<'_, Database>,
+    id: i64,
+) -> Result<(), CommandError> {
+    if db.delete_notification(id).await? {
+        notifications::emit_changed(&app);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn clear_notifications(
+    app: AppHandle,
+    db: State<'_, Database>,
+) -> Result<(), CommandError> {
+    if db.clear_notifications().await? > 0 {
+        notifications::emit_changed(&app);
+    }
+    Ok(())
+}
+
+/// Whether Windows currently allows Monarch's notifications and sounds.
+#[tauri::command]
+pub fn get_notification_system_status(service: State<'_, NotificationService>) -> SystemStatus {
+    notifications::system_status(service.app_id())
+}
+
+/// Installed Windows speech voices.
+#[tauri::command]
+pub async fn list_voices() -> Vec<VoiceInfo> {
+    tauri::async_runtime::spawn_blocking(notifications::voices)
+        .await
+        .unwrap_or_default()
+}
+
+/// Plays a sample alert for `priority` with the current sound and voice settings.
+#[tauri::command]
+pub fn test_announcement(
+    service: State<'_, NotificationService>,
+    store: State<'_, Arc<SettingsStore>>,
+    priority: Priority,
+) {
+    notifications::test_announcement(service.audio(), &store.snapshot().notifications, priority);
+}
+
+/// Runs a short blocking call (Credential Manager) off the async runtime.
+async fn blocking<T: Send + 'static>(
+    call: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, CommandError> {
+    tauri::async_runtime::spawn_blocking(call)
+        .await
+        .map_err(|error| CommandError::Task(error.to_string()))
+}
+
+/// ElevenLabs status: whether a key is saved (never the key itself) and the last error.
+#[tauri::command]
+pub async fn get_voice_service_status(
+    service: State<'_, NotificationService>,
+) -> Result<CloudStatus, CommandError> {
+    let cloud = Arc::clone(service.cloud());
+    blocking(move || cloud.status()).await
+}
+
+/// Saves the ElevenLabs API key in Windows Credential Manager.
+#[tauri::command]
+pub async fn set_elevenlabs_api_key(
+    service: State<'_, NotificationService>,
+    api_key: String,
+) -> Result<CloudStatus, CommandError> {
+    let cloud = Arc::clone(service.cloud());
+    Ok(blocking(move || cloud.set_key(&api_key).map(|()| cloud.status())).await??)
+}
+
+/// Deletes the ElevenLabs API key from Windows Credential Manager.
+#[tauri::command]
+pub async fn remove_elevenlabs_api_key(
+    service: State<'_, NotificationService>,
+) -> Result<CloudStatus, CommandError> {
+    let cloud = Arc::clone(service.cloud());
+    Ok(blocking(move || cloud.remove_key().map(|()| cloud.status())).await??)
 }

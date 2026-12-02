@@ -4,8 +4,10 @@
 //! into the binary at compile time. Queries are added alongside the features that need them.
 
 mod activity;
+mod notifications;
 
 pub use activity::{NewEvent, ProjectRecord, SessionRecord, StoredEvent, WriteTx};
+pub use notifications::{NewNotification, NotificationRecord};
 
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -186,7 +188,13 @@ mod tests {
         let db = Database::open_in_memory().await.expect("open");
         assert_eq!(
             table_names(&db).await,
-            ["app_settings", "events", "projects", "sessions"]
+            [
+                "app_settings",
+                "events",
+                "notifications",
+                "projects",
+                "sessions"
+            ]
         );
     }
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-test-announcement"
+description = "Enables the test_announcement command without any pre-configured scope."
+commands.allow = ["test_announcement"]
+
+[[permission]]
+identifier = "deny-test-announcement"
+description = "Denies the test_announcement command without any pre-configured scope."
+commands.deny = ["test_announcement"]

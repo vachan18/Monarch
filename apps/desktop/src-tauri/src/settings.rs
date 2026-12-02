@@ -7,8 +7,9 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use monarch_notify::NotificationPreferences;
 use monarch_storage::{Database, StorageError};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use tokio::sync::Notify;
 
 use crate::placement::Point;
@@ -43,8 +44,12 @@ pub struct DesktopSettings {
     pub widget_always_on_top: bool,
     pub widget_expanded: bool,
     pub widget_position: Option<WidgetPosition>,
-    /// Preference only for now; desktop notifications are delivered in a later phase.
+    /// Show Windows notifications (the "Desktop notifications" switch).
     pub notifications_enabled: bool,
+    /// Priorities, sound, voice, quiet hours and per-agent settings. Invalid stored values
+    /// fall back to defaults without discarding the other desktop settings.
+    #[serde(deserialize_with = "lenient_notifications")]
+    pub notifications: NotificationPreferences,
 }
 
 impl Default for DesktopSettings {
@@ -55,8 +60,21 @@ impl Default for DesktopSettings {
             widget_expanded: false,
             widget_position: None,
             notifications_enabled: true,
+            notifications: NotificationPreferences::default(),
         }
     }
+}
+
+fn lenient_notifications<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<NotificationPreferences, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value::<NotificationPreferences>(value)
+        .map(NotificationPreferences::sanitized)
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "stored notification preferences are invalid; using defaults");
+            NotificationPreferences::default()
+        }))
 }
 
 impl DesktopSettings {
@@ -165,6 +183,28 @@ mod tests {
                 ..DesktopSettings::default()
             }
         );
+    }
+
+    #[test]
+    fn invalid_notification_preferences_keep_the_other_settings() {
+        let settings = DesktopSettings::from_stored(
+            r#"{"widgetVisible":false,"notifications":{"toastMinPriority":"bogus"}}"#,
+        );
+        assert!(!settings.widget_visible);
+        assert_eq!(settings.notifications, NotificationPreferences::default());
+    }
+
+    #[test]
+    fn stored_notification_preferences_are_sanitized() {
+        let settings = DesktopSettings::from_stored(
+            r#"{"notifications":{"alertStyle":"voice","soundVolume":250,"voiceName":"  "}}"#,
+        );
+        assert_eq!(
+            settings.notifications.alert_style,
+            monarch_notify::AlertStyle::Voice
+        );
+        assert_eq!(settings.notifications.sound_volume, 100);
+        assert_eq!(settings.notifications.voice_name, None);
     }
 
     #[test]

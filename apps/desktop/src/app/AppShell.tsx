@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { DisconnectedBanner, ErrorState, PageSkeleton } from "../components/StateViews";
 import { useData } from "../data/DataProvider";
-import { sessionsNeedingAttention, unreadCount } from "../domain/selectors";
+import { useNotificationCenter } from "../data/NotificationCenter";
+import { sessionsNeedingAttention } from "../domain/selectors";
 import type { Snapshot } from "../domain/types";
 import { useNow } from "../hooks/useNow";
 import { AgentsScreen } from "../screens/AgentsScreen";
@@ -44,6 +45,28 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
   });
 
   const navigate = useCallback<Navigate>((screen, params = {}) => setRoute({ screen, params }), []);
+  const notifications = useNotificationCenter();
+
+  // Clicking a Windows notification opens the dashboard on that notification.
+  const notificationClient = notifications.client;
+  useEffect(() => {
+    if (!notificationClient) return;
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    notificationClient
+      .onActivated((id) => navigate("notifications", { notificationId: String(id) }))
+      .then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      })
+      .catch(() => {
+        // Without the listener a click still opens the dashboard; nothing else to do.
+      });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [notificationClient, navigate]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -64,7 +87,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
 
   const snapshot = state.status === "ready" ? state.snapshot : null;
   const attention = snapshot ? sessionsNeedingAttention(snapshot.sessions).length : 0;
-  const unread = snapshot ? unreadCount(snapshot) : 0;
+  const unread = notifications.unread;
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas text-fg">
@@ -142,6 +165,7 @@ function ActiveScreen({ screen, ...props }: ScreenProps & { screen: Exclude<Scre
     case "analytics":
       return <AnalyticsScreen {...props} />;
     case "notifications":
-      return <NotificationsScreen {...props} />;
+      // Keyed so a notification click re-focuses the screen even when it is already open.
+      return <NotificationsScreen key={props.params.notificationId ?? "all"} {...props} />;
   }
 }

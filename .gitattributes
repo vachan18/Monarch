@@ -16,6 +16,8 @@
 *.webp binary
 *.woff binary
 *.woff2 binary
+*.mp3 binary
+*.wav binary
 
 # Generated lockfiles: collapse in diffs.
 pnpm-lock.yaml linguist-generated=true -diff

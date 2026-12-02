@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use monarch_notify::NotificationPreferences;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_autostart::ManagerExt as _;
@@ -33,6 +34,7 @@ pub struct SettingsView {
     pub widget_expanded: bool,
     pub notifications_enabled: bool,
     pub launch_on_startup: bool,
+    pub notifications: NotificationPreferences,
 }
 
 impl SettingsView {
@@ -43,6 +45,7 @@ impl SettingsView {
             widget_expanded: settings.widget_expanded,
             notifications_enabled: settings.notifications_enabled,
             launch_on_startup,
+            notifications: settings.notifications.clone(),
         }
     }
 }
@@ -77,6 +80,15 @@ pub fn set_widget_expanded<R: Runtime>(
 
 pub fn set_notifications_enabled<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> SettingsView {
     update(app, |s| s.notifications_enabled = enabled)
+}
+
+/// Replaces the notification preferences. Values are clamped to their valid ranges.
+pub fn set_notification_preferences<R: Runtime>(
+    app: &AppHandle<R>,
+    preferences: NotificationPreferences,
+) -> SettingsView {
+    let preferences = preferences.sanitized();
+    update(app, |s| s.notifications = preferences)
 }
 
 /// Registers or removes Monarch in the per-user Windows startup list (`HKCU\...\Run`).

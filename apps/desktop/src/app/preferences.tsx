@@ -1,25 +1,16 @@
 import { createContext, use, useMemo, useState, type ReactNode } from "react";
 
 /**
- * Alert, voice and AI preferences. Held in memory for this UI phase only; they will be
- * persisted by the backend together with the notification engine and AI adapters.
+ * AI preferences. Held in memory for this UI phase only; they will be persisted by the backend
+ * together with the AI adapters. (Alert, sound and voice preferences live in the backend; see
+ * `lib/notifications.ts`.)
  */
 export interface Preferences {
-  notifyAttention: boolean;
-  notifyCompleted: boolean;
-  notifyFailed: boolean;
-  soundEnabled: boolean;
-  voiceEnabled: boolean;
   aiProvider: "off" | "anthropic" | "google";
   aiSummaries: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  notifyAttention: true,
-  notifyCompleted: true,
-  notifyFailed: true,
-  soundEnabled: true,
-  voiceEnabled: false,
   aiProvider: "off",
   aiSummaries: false,
 };
