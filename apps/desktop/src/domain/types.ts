@@ -78,6 +78,10 @@ export interface AppNotification {
   sessionId?: string;
   createdAtMs: number;
   read: boolean;
+  /** Set for notifications raised by the desktop notification service. */
+  priority?: "low" | "normal" | "high" | "critical";
+  /** Workspace of the session that raised it, when known. */
+  workspace?: string;
 }
 
 export interface DailyActivity {

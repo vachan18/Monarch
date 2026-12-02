@@ -2406,11 +2406,13 @@ dependencies = [
 name = "monarch-desktop"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "monarch-antigravity",
  "monarch-claude-code",
  "monarch-engine",
  "monarch-events",
  "monarch-hook-runtime",
+ "monarch-notify",
  "monarch-storage",
  "serde",
  "serde_json",
@@ -2423,6 +2425,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "windows",
 ]
 
 [[package]]
@@ -2465,6 +2468,18 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "monarch-notify"
+version = "0.1.0"
+dependencies = [
+ "monarch-engine",
+ "monarch-events",
+ "monarch-storage",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

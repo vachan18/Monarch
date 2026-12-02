@@ -2,6 +2,7 @@ mod actions;
 mod commands;
 mod config;
 mod connectors;
+mod notifications;
 mod placement;
 mod settings;
 mod tray;
@@ -19,6 +20,7 @@ use tracing_subscriber::EnvFilter;
 
 use crate::config::{AppConfig, ConfigError};
 use crate::connectors::{AntigravityConnector, ClaudeCodeConnector, Connectors};
+use crate::notifications::NotificationService;
 use crate::settings::SettingsStore;
 
 /// Passed by the Windows startup entry so Monarch starts in the tray without opening the
@@ -99,6 +101,18 @@ pub fn run() {
             commands::set_antigravity_enabled,
             commands::add_antigravity_workspace,
             commands::remove_antigravity_workspace,
+            commands::set_notification_preferences,
+            commands::get_notification_history,
+            commands::set_notification_read,
+            commands::mark_all_notifications_read,
+            commands::dismiss_notification,
+            commands::clear_notifications,
+            commands::get_notification_system_status,
+            commands::list_voices,
+            commands::test_announcement,
+            commands::get_voice_service_status,
+            commands::set_elevenlabs_api_key,
+            commands::remove_elevenlabs_api_key,
         ])
         .on_window_event(windows::handle_window_event)
         .setup(|app| {
@@ -134,6 +148,9 @@ where
 /// the WAL).
 fn shutdown(handle: &AppHandle) {
     tracing::info!("shutting down");
+    if let Some(service) = handle.try_state::<NotificationService>() {
+        service.stop();
+    }
     let engine = handle.try_state::<EngineState>().and_then(|state| {
         state
             .0
@@ -208,6 +225,14 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
     if let Some(connector) = &antigravity {
         connector.deliver_buffered_events(engine.handle().clone());
     }
+    let notifier = NotificationService::start(
+        app.handle(),
+        engine.handle(),
+        database.clone(),
+        Arc::clone(&store),
+        &config.data_dir,
+    );
+    app.manage(notifier);
     app.manage(Connectors {
         claude_code,
         antigravity,

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "dashboard",
-  "description": "Dashboard window: read settings, listen for changes, change preferences and turn agent integrations on or off. No window, shell, filesystem or other plugin permissions.",
+  "description": "Dashboard window: read settings, listen for changes, change preferences, manage notification history and turn agent integrations on or off. No window, shell, filesystem or other plugin permissions.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -16,6 +16,18 @@
     "allow-get-antigravity-status",
     "allow-set-antigravity-enabled",
     "allow-add-antigravity-workspace",
-    "allow-remove-antigravity-workspace"
+    "allow-remove-antigravity-workspace",
+    "allow-set-notification-preferences",
+    "allow-get-notification-history",
+    "allow-set-notification-read",
+    "allow-mark-all-notifications-read",
+    "allow-dismiss-notification",
+    "allow-clear-notifications",
+    "allow-get-notification-system-status",
+    "allow-list-voices",
+    "allow-test-announcement",
+    "allow-get-voice-service-status",
+    "allow-set-elevenlabs-api-key",
+    "allow-remove-elevenlabs-api-key"
   ]
 }

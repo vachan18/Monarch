@@ -16,6 +16,7 @@ monarch-claude-code = { path = "crates/monarch-claude-code" }
 monarch-engine = { path = "crates/monarch-engine" }
 monarch-events = { path = "crates/monarch-events" }
 monarch-hook-runtime = { path = "crates/monarch-hook-runtime" }
+monarch-notify = { path = "crates/monarch-notify" }
 monarch-storage = { path = "crates/monarch-storage" }
 
 # Desktop shell
@@ -37,6 +38,10 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 tokio = { version = "1", default-features = false }
 tempfile = "3"
+# Local wall-clock time for quiet hours.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# WinRT bindings for notifications, audio playback and speech (already used by Tauri/wry).
+windows = { version = "0.62", default-features = false }
 
 # Event engine (local HTTP + WebSocket service). Only the HTTP/1 server and WebSocket support
 # are enabled; the request extractors Monarch does not use stay off.

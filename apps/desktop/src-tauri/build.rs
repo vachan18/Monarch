@@ -16,6 +16,18 @@ const COMMANDS: &[&str] = &[
     "set_antigravity_enabled",
     "add_antigravity_workspace",
     "remove_antigravity_workspace",
+    "set_notification_preferences",
+    "get_notification_history",
+    "set_notification_read",
+    "mark_all_notifications_read",
+    "dismiss_notification",
+    "clear_notifications",
+    "get_notification_system_status",
+    "list_voices",
+    "test_announcement",
+    "get_voice_service_status",
+    "set_elevenlabs_api_key",
+    "remove_elevenlabs_api_key",
 ];
 
 fn main() {

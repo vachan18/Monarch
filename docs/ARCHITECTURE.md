@@ -53,6 +53,7 @@ Monarch/
 │           ├── src/actions.rs      #   shared actions used by tray and commands
 │           ├── src/commands.rs     #   frontend-callable commands
 │           ├── src/connectors.rs   #   Claude Code integration on/off, health, buffered events
+│           ├── src/notifications/  #   notification service, audio thread, WinRT backend
 │           ├── src/config.rs       #   environment configuration
 │           └── capabilities/       #   per-window permissions (least privilege)
 ├── crates/
@@ -61,6 +62,7 @@ Monarch/
 │   ├── monarch-hook-runtime/      # Shared by hook connectors: delivery, buffer, redaction, config files
 │   ├── monarch-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
 │   ├── monarch-events/            # Normalized event model + validation (Rust)
+│   ├── monarch-notify/            # Notification policy (no Tauri, no OS calls)
 │   └── monarch-storage/           # SQLite access + embedded migrations
 │       └── migrations/             #   append-only SQL migrations
 ├── packages/
@@ -77,7 +79,7 @@ Monarch/
 
 ### Dependency rules
 
-- `monarch-events`, `monarch-storage` and `monarch-engine` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
+- `monarch-events`, `monarch-storage`, `monarch-engine` and `monarch-notify` have **no** dependency on Tauri. They can be tested and reused without the desktop shell.
 - Only `apps/desktop/src-tauri` depends on Tauri. It wires crates together; it holds no business logic.
 - Agent integrations depend on the event schema, never on each other.
 - The UI talks to the backend only through Tauri commands/events allowed by `capabilities/`.
@@ -95,7 +97,8 @@ Startup sequence (`lib.rs`):
 5. Register the `Database` handle as Tauri managed state.
 6. Load desktop settings and start the debounced settings writer.
 7. Start the event engine (see below) and write `event-service.json` (port + token) for adapters.
-8. Create the dashboard (hidden when started with `--autostart`), the floating widget and the tray icon.
+8. Start the notification service on the engine's event bus (see [Notifications](#notifications-cratesmonarch-notify-src-taurisrcnotifications)).
+9. Create the dashboard (hidden when started with `--autostart`), the floating widget and the tray icon.
 
 Plugins: `tauri-plugin-single-instance` (registered first) forwards a second launch to the running instance, which shows the dashboard. `tauri-plugin-autostart` manages the per-user `Run` registry entry with the `--autostart` argument.
 
@@ -106,7 +109,7 @@ Plugins: `tauri-plugin-single-instance` (registered first) forwards a second lau
 
 **State sync.** Tray and frontend commands call the same functions (`actions.rs`). Each change updates the settings, applies it to the windows, re-syncs the tray check marks and emits `settings-changed` to all windows.
 
-**Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the event engine is stopped (WebSocket clients closed, in-flight requests and queued events finished), the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
+**Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the notification service and its audio thread are stopped, the event engine is stopped (WebSocket clients closed, in-flight requests and queued events finished), the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
 
 ### Event model (`crates/monarch-events`, `packages/event-schema`)
 
@@ -167,12 +170,27 @@ Runs inside VS Code (a UI extension, so it stays on the local machine in remote 
 - **VS Code wiring:** `extension.ts` subscribes to stable API events, tracks running tasks and commands for the idle signal, and renders health in the status bar; `copilotTool.ts` is the opt-in `#monarchStatus` language model tool.
 - **Desktop:** no desktop code is involved; sessions appear with agent `vscode`.
 
+### Notifications (`crates/monarch-notify`, `src-tauri/src/notifications/`)
+
+```text
+event bus ─► Notifier: classify ─► decide ─► dedup ─► notifications table ─► notifications-changed
+                                                     ├─► WinRT toast ── click ─► dashboard (notification-activated)
+                                                     └─► AnnouncementQueue ─► audio thread: alert sound (MediaPlayer) + speech (SpeechSynthesizer)
+```
+
+- **Policy crate (`monarch-notify`)**, pure and unit-tested: `classify` maps an event kind and outcome to a `Category` and builds title, body and spoken text (speech is generic and never contains summaries or paths); `Category::default_priority` encodes Low / Normal / High / Critical; `NotificationPreferences` (stored inside the desktop settings document, sanitized on load and save) hold thresholds for notifications, history, sound and voice, the alert style, voice name/volume/rate, quiet hours, per-agent settings and per-category priority overrides; `decide` applies them together with the local time and the Windows state; `Deduplicator` suppresses the same `(agent, session, category)` within 30 s; `AnnouncementQueue` is bounded (6), merges identical items, evicts lower priorities when full and drops items older than 60 s; `AlertSound::for_alert` picks the recorded sound (permission prompts have their own; other alerts sound by priority) and `chime::wav` synthesizes a fallback chime per priority. The recordings live in `src-tauri/sounds/` and are embedded with `include_bytes!`.
+- **Desktop service**: one async task subscribes to the bus. Each alert is stored first (`notifications.event_seq` is unique, so an event never produces two entries; the newest 500 are kept), then shown and queued. A bus lag skips alerts instead of announcing them late. Audio plays on a dedicated OS thread, reading volume, voice and style at play time.
+- **Windows backend (`platform_windows.rs`)**, WinRT only, no `unsafe`: toasts (`ToastNotificationManager`, text XML-escaped, Windows sound muted because Monarch plays its own chime); `ToastNotifier.Setting` and `ToastNotificationManagerForUser.NotificationMode` (Do not disturb / Focus Assist) decide whether Monarch may make sound — toasts are always handed to Windows, which applies its own rules; `MediaPlayer` (kept out of the media overlay) plays chimes and speech from memory streams. Other platforms compile a no-op backend (`platform_other.rs`) so CI on Linux builds and tests everything else.
+- **ElevenLabs voice (`elevenlabs.rs`)**: when the speech engine is ElevenLabs (default voice "Bunty", `ibbx9zDYGvLgtYzRbqqG`), the audio thread asks for `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}` (`xi-api-key` header, `eleven_multilingual_v2`, `mp3_44100_128`) through WinRT `HttpClient` (system TLS and proxy, 10 s limit, 2 MiB cap), validates the MP3 and caches it under `voice-cache/` (keyed by voice, model, format and text; newest 200 kept). Phrases are generic, so after the first use each alert plays from disk. The key is read from Windows Credential Manager (`PasswordVault`) on first use. Every failure falls back to the Windows voice; the last error is broadcast as `voice-status-changed` and shown in Settings. Secret store and transport are traits, so tests never touch Credential Manager or the network.
+- **Click-to-open**: a toast's `Activated` handler shows the dashboard, emits `notification-activated` (the Notifications screen opens with that alert focused and its session details expanded) and marks it read. Clicking a toast later from the Windows notification center launches Monarch normally, which opens the dashboard.
+- **Approvals**: permission alerts name the waiting agent and session and tell the user to respond there. No Monarch control approves, denies or answers a prompt; dismissing an alert only removes it from Monarch's history.
+
 ### Planned components
 
-| Component             | Phase | Notes                                                                 |
-| --------------------- | ----- | --------------------------------------------------------------------- |
-| Live UI data source   | 2     | Replace the preview `DataSource` with one fed by `/v1/ws`             |
-| Desktop notifications | 6     | The tray/dashboard preference exists; delivery is not implemented yet |
+| Component           | Phase | Notes                                                     |
+| ------------------- | ----- | --------------------------------------------------------- |
+| Live UI data source | 2     | Replace the preview `DataSource` with one fed by `/v1/ws` |
+| AI summaries        | 6     | Provider-independent adapters; preference UI is a preview |
 
 ## Architectural decisions
 
@@ -245,3 +263,8 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 **Decision:** Antigravity hooks are synchronous and their stdout is parsed, so Monarch's hook always prints a valid, neutral response before doing any work: `{"decision":"allow"}` for `PreToolUse` (defer to the next hook or the default policy, never `auto_approve`) and `{}` for every other event, then delivers with a 300 ms connect timeout.
 **Why:** An empty or invalid response risks being treated as a failed hook, and a slow one delays the agent. Answering first means delivery problems can never change what Antigravity decides.
+
+### AD-14: Notifications use WinRT directly; Monarch owns the alert sound
+
+**Decision:** Toasts, speech and audio go through the `windows` crate's WinRT bindings (already in the dependency tree through Tauri) instead of `tauri-plugin-notification` or a speech crate. Toasts are sent with Windows' sound muted; Monarch plays its own synthesized chime through `MediaPlayer`. Audio is suppressed while Windows notifications are off for Monarch or Do not disturb is on.
+**Why:** The notification plugin cannot report clicks on Windows desktop, and toast sounds cannot be volume-controlled or used without a banner (sound-only mode). WinRT gives click activation, voice selection, volume and rate with safe APIs, so the workspace-wide `unsafe_code = "forbid"` stays intact. Windows cannot silence sounds Monarch plays itself, so Monarch checks the same settings Windows uses before playing.

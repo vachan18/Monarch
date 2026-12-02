@@ -16,9 +16,11 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { workspace = true }
 
 [dependencies]
+chrono = { workspace = true }
 monarch-antigravity = { workspace = true }
 monarch-claude-code = { workspace = true }
 monarch-hook-runtime = { workspace = true }
+monarch-notify = { workspace = true }
 monarch-engine = { workspace = true }
 monarch-events = { workspace = true }
 monarch-storage = { workspace = true }
@@ -31,6 +33,20 @@ thiserror = { workspace = true }
 tokio = { workspace = true, features = ["macros", "sync", "time"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "Media_Core",
+    "Media_Playback",
+    "Media_SpeechSynthesis",
+    "Security_Credentials",
+    "Storage_Streams",
+    "UI_Notifications",
+    "Web_Http",
+    "Web_Http_Headers",
+] }
 
 [dev-dependencies]
 tempfile = { workspace = true }

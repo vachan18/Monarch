@@ -1,11 +1,12 @@
 import { AGENT_KINDS } from "@monarch/event-schema";
-import type { ReactNode } from "react";
 import { useId } from "react";
 import { usePreferences, type Preferences } from "../app/preferences";
 import { AgentIcon } from "../components/AgentBadge";
 import { AntigravityConnectorCard } from "../components/AntigravityConnectorCard";
 import { ClaudeCodeConnectorCard } from "../components/ClaudeCodeConnectorCard";
+import { NotificationSettingsCard } from "../components/NotificationSettingsCard";
 import { PageHeader } from "../components/PageHeader";
+import { SettingList, SettingRow } from "../components/SettingRow";
 import { ConnectionBadge } from "../components/StatusIndicator";
 import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
@@ -14,10 +15,17 @@ import { Switch } from "../components/ui/switch";
 import { useData } from "../data/DataProvider";
 import { AGENT_META } from "../domain/agents";
 import type { SettingsState } from "../hooks/useDesktopSettings";
+import type { NotificationPreferences } from "../lib/notifications";
 import type { DesktopSettings } from "../lib/settings";
 import { WidgetGallery } from "../widget/WidgetGallery";
 
-export type SettingKey = Exclude<keyof DesktopSettings, "widgetExpanded">;
+/** Desktop on/off switches (the widget's expanded state is changed from the widget itself). */
+export type SettingKey = Exclude<
+  {
+    [K in keyof DesktopSettings]: DesktopSettings[K] extends boolean ? K : never;
+  }[keyof DesktopSettings],
+  "widgetExpanded"
+>;
 
 const DESKTOP_SETTINGS: { key: SettingKey; label: string; description: string }[] = [
   {
@@ -34,7 +42,7 @@ const DESKTOP_SETTINGS: { key: SettingKey; label: string; description: string }[
     key: "notificationsEnabled",
     label: "Desktop notifications",
     description:
-      "Saved preference. Desktop alerts are delivered once agent integrations are available.",
+      "Show Windows notifications for agent alerts. Choose priorities, sound and voice under Alerts.",
   },
   {
     key: "launchOnStartup",
@@ -46,9 +54,14 @@ const DESKTOP_SETTINGS: { key: SettingKey; label: string; description: string }[
 interface SettingsScreenProps {
   desktop: SettingsState;
   onDesktopChange: (key: SettingKey, value: boolean) => void;
+  onNotificationPreferencesChange: (preferences: NotificationPreferences) => void;
 }
 
-export function SettingsScreen({ desktop, onDesktopChange }: SettingsScreenProps) {
+export function SettingsScreen({
+  desktop,
+  onDesktopChange,
+  onNotificationPreferencesChange,
+}: SettingsScreenProps) {
   return (
     <>
       <PageHeader
@@ -68,7 +81,7 @@ export function SettingsScreen({ desktop, onDesktopChange }: SettingsScreenProps
               <DesktopSettingsBody state={desktop} onChange={onDesktopChange} />
             </CardContent>
           </Card>
-          <AlertsCard />
+          <NotificationSettingsCard state={desktop} onChange={onNotificationPreferencesChange} />
           <AiCard />
         </div>
         <div className="flex flex-col gap-4">
@@ -177,49 +190,6 @@ function PreviewNote() {
   return <Badge tone="neutral">Applies in a later release</Badge>;
 }
 
-function AlertsCard() {
-  return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle>Alerts, sound & voice</CardTitle>
-          <CardDescription>Choose which agent events interrupt you</CardDescription>
-        </div>
-        <PreviewNote />
-      </CardHeader>
-      <CardContent>
-        <SettingList>
-          <PreferenceSwitch
-            name="notifyAttention"
-            label="Needs input"
-            description="An agent is waiting for permission or an answer."
-          />
-          <PreferenceSwitch
-            name="notifyCompleted"
-            label="Completed"
-            description="A session or response finished."
-          />
-          <PreferenceSwitch
-            name="notifyFailed"
-            label="Failed"
-            description="A session stopped with errors."
-          />
-          <PreferenceSwitch
-            name="soundEnabled"
-            label="Sound"
-            description="Play a short chime with each alert."
-          />
-          <PreferenceSwitch
-            name="voiceEnabled"
-            label="Voice announcements"
-            description="Read alerts aloud using Windows speech."
-          />
-        </SettingList>
-      </CardContent>
-    </Card>
-  );
-}
-
 function AiCard() {
   const { preferences, update } = usePreferences();
   const providerId = useId();
@@ -296,32 +266,5 @@ function IntegrationsCard() {
         </ul>
       </CardContent>
     </Card>
-  );
-}
-
-function SettingList({ children }: { children: ReactNode }) {
-  return <ul className="-my-3 divide-y divide-line">{children}</ul>;
-}
-
-function SettingRow({
-  label,
-  description,
-  children,
-}: {
-  label: string;
-  description: string;
-  children: (labelId: string) => ReactNode;
-}) {
-  const id = useId();
-  return (
-    <li className="flex items-center justify-between gap-6 py-3">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span id={id} className="text-sm font-medium">
-          {label}
-        </span>
-        <span className="text-xs text-muted">{description}</span>
-      </div>
-      {children(id)}
-    </li>
   );
 }

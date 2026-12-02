@@ -40,6 +40,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export interface NavParams {
   sessionId?: string;
   projectId?: string;
+  /** Highlights one entry on the Notifications screen (e.g. after a notification click). */
+  notificationId?: string;
 }
 
 export type Navigate = (screen: Screen, params?: NavParams) => void;

@@ -111,13 +111,12 @@ describe("dashboard app", () => {
     expect(screen.getByText("Alerts, sound & voice")).toBeTruthy();
   });
 
-  it("toggles local preferences and enables AI summaries only with a provider", async () => {
+  it("enables AI summaries only with a provider; alert settings need the desktop app", async () => {
     const user = renderApp("live", "settings");
     await heading("Settings");
-    const voice = screen.getByRole("switch", { name: "Voice announcements" });
-    expect(voice.getAttribute("aria-checked")).toBe("false");
-    await user.click(voice);
-    expect(voice.getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.getByText("Alert settings are available in the Monarch desktop app."),
+    ).toBeTruthy();
 
     const summaries = screen.getByRole("switch", { name: "Summarize completed sessions" });
     expect((summaries as HTMLButtonElement).disabled).toBe(true);
