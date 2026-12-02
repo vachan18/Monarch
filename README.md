@@ -10,7 +10,7 @@
 
 **Monarch** is a desktop monitoring platform for AI-assisted development on Windows for AI-assisted development. It watches activity from **Claude Code**, **Google Antigravity** and **VS Code / GitHub Copilot** and surfaces what matters — sessions waiting for input, finished tasks, errors — in one place.
 
-> **Status: project foundation.** The toolchain, CI, workspace crates, shared event schema and SQLite database with migrations are in place. Agent integrations and monitoring features have not been implemented yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status: in development.** The desktop shell, event engine and the **Claude Code** integration are implemented; the dashboard still shows preview data, and the VS Code and Antigravity integrations are planned. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 ## Technology stack
 
@@ -40,6 +40,7 @@ Monarch/
 │       ├── widget.html          # Floating widget window entry
 │       └── vite.config.ts       # Vite + Vitest config
 ├── crates/
+│   ├── monarch-claude-code/    # Claude Code hooks connector
 │   ├── monarch-engine/         # Local event service: ingestion, sessions, projects, WebSocket
 │   ├── monarch-events/         # Normalized agent event model + validation (Rust)
 │   └── monarch-storage/        # SQLite access + migrations/
@@ -47,7 +48,7 @@ Monarch/
 │   └── event-schema/            # Normalized agent event model (TypeScript) + shared contract
 ├── extensions/
 │   └── vscode/                  # VS Code extension
-├── docs/                        # ARCHITECTURE.md, EVENT_SCHEMA.md
+├── docs/                        # ARCHITECTURE.md, EVENT_SCHEMA.md, INTEGRATIONS.md
 ├── .github/                     # Workflows, templates, Dependabot
 ├── .env.example                 # Documented environment variables
 ├── Cargo.toml / Cargo.lock      # Rust workspace
@@ -159,7 +160,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended bra
 - [x] **Phase 0 — Foundation:** monorepo, toolchains, CI/CD quality gates, security automation
 - [x] **Phase 1 — Desktop foundation:** dashboard and floating widget windows, system tray, minimize/close to tray, launch on Windows startup, persisted settings and widget position, SQLite persistence layer
 - [ ] **Phase 2 — Event engine:** unified event model, ingestion and storage _(event model, authenticated local ingestion, sessions, projects, persistence and WebSocket broadcasting done; live UI data source pending)_
-- [ ] **Phase 3 — Claude Code integration:** session and hook events
+- [x] **Phase 3 — Claude Code integration:** lifecycle hooks mapped to normalized events, safe install/remove in Claude Code settings, connector health, buffering while Monarch is unavailable
 - [ ] **Phase 4 — VS Code / GitHub Copilot integration:** extension ↔ desktop bridge
 - [ ] **Phase 5 — Google Antigravity integration**
 - [ ] **Phase 6 — Intelligent notifications and insights**

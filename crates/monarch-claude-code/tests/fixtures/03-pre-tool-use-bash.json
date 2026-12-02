@@ -1,0 +1,18 @@
+{
+  "session_id": "5f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20",
+  "transcript_path": "C:\\Users\\dev\\.claude\\projects\\C--work-demo\\5f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20.jsonl",
+  "cwd": "C:\\work\\demo",
+  "permission_mode": "default",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_use_id": "toolu_01BASH",
+  "effort": {
+    "level": "high"
+  },
+  "tool_input": {
+    "command": "curl -H 'Authorization: Bearer ghp_SECRETSECRETSECRETSECRET' https://api.github.com",
+    "description": "Query the GitHub API with token=ghp_SECRETSECRETSECRETSECRET",
+    "timeout": 120000,
+    "run_in_background": false
+  }
+}

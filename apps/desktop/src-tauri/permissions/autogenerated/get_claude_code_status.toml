@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-claude-code-status"
+description = "Enables the get_claude_code_status command without any pre-configured scope."
+commands.allow = ["get_claude_code_status"]
+
+[[permission]]
+identifier = "deny-get-claude-code-status"
+description = "Denies the get_claude_code_status command without any pre-configured scope."
+commands.deny = ["get_claude_code_status"]

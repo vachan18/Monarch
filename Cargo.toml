@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
+monarch-claude-code = { path = "crates/monarch-claude-code" }
 monarch-engine = { path = "crates/monarch-engine" }
 monarch-events = { path = "crates/monarch-events" }
 monarch-storage = { path = "crates/monarch-storage" }

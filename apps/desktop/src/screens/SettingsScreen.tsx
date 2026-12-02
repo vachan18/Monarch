@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 import { usePreferences, type Preferences } from "../app/preferences";
 import { AgentIcon } from "../components/AgentBadge";
+import { ClaudeCodeConnectorCard } from "../components/ClaudeCodeConnectorCard";
 import { PageHeader } from "../components/PageHeader";
 import { ConnectionBadge } from "../components/StatusIndicator";
 import { Badge } from "../components/ui/badge";
@@ -83,6 +84,7 @@ export function SettingsScreen({ desktop, onDesktopChange }: SettingsScreenProps
               <WidgetGallery />
             </CardContent>
           </Card>
+          <ClaudeCodeConnectorCard />
           <IntegrationsCard />
         </div>
       </div>

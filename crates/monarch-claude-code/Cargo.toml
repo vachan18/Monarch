@@ -1,0 +1,25 @@
+[package]
+name = "monarch-claude-code"
+description = "Claude Code hooks connector for Monarch: maps hook payloads to normalized events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+monarch-events = { workspace = true }
+getrandom = { workspace = true }
+serde = { workspace = true }
+# `preserve_order` keeps the user's key order when Claude Code's settings.json is rewritten.
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+monarch-engine = { workspace = true }
+monarch-storage = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

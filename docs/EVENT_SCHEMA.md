@@ -66,7 +66,7 @@ Field names are camelCase. Enum values are snake_case. Unknown fields are reject
 | `build_completed`     | A build run by the agent finished                                 | optional  |
 | `test_completed`      | A test run by the agent finished                                  | optional  |
 
-Which provider signals map to which kind is defined by each adapter and documented with it when the adapter is implemented. Adapters must not invent signals a provider does not offer. For example, there are no progress percentages, and `outcome` is omitted when the provider does not report one.
+Which provider signals map to which kind is defined by each adapter and documented in [INTEGRATIONS.md](INTEGRATIONS.md) (Claude Code: [event mapping](INTEGRATIONS.md#event-mapping)). Adapters must not invent signals a provider does not offer. For example, there are no progress percentages, and `outcome` is omitted when the provider does not report one.
 
 ## Session states
 

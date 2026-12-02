@@ -1,0 +1,10 @@
+{
+  "session_id": "5f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20",
+  "transcript_path": "C:\\Users\\dev\\.claude\\projects\\C--work-demo\\5f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20.jsonl",
+  "cwd": "C:\\work\\demo",
+  "permission_mode": "default",
+  "hook_event_name": "StopFailure",
+  "error": "rate_limit",
+  "error_details": "429 Too Many Requests",
+  "last_assistant_message": "API Error: Rate limit reached"
+}
