@@ -184,6 +184,24 @@ impl Database {
         rows.iter().map(event_from_row).collect()
     }
 
+    /// When the most recent event of any `agent` session occurred, if there is one. Uses the
+    /// `(agent, session_id)` primary key, so it reads only that agent's sessions.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StorageError::Query`] if the query fails.
+    pub async fn last_agent_event_at_ms(
+        &self,
+        agent: AgentKind,
+    ) -> Result<Option<i64>, StorageError> {
+        let at: Option<i64> =
+            sqlx::query_scalar("SELECT MAX(last_event_at_ms) FROM sessions WHERE agent = ?")
+                .bind(agent.as_str())
+                .fetch_one(&self.pool)
+                .await?;
+        Ok(at)
+    }
+
     /// The highest stored event `seq`, or 0 if there are no events.
     ///
     /// # Errors
@@ -527,6 +545,35 @@ mod tests {
         );
         tx.commit().await.expect("commit");
         assert_eq!(db.events_after(0, 10).await.expect("events").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn last_agent_event_is_per_agent() {
+        let db = Database::open_in_memory().await.expect("open");
+        assert_eq!(
+            db.last_agent_event_at_ms(AgentKind::ClaudeCode)
+                .await
+                .expect("query"),
+            None
+        );
+        let mut tx = db.begin_write().await.expect("begin");
+        tx.save_session(&session("s1", SessionState::Running, 10))
+            .await
+            .expect("save");
+        tx.save_session(&session("s2", SessionState::Completed, 30))
+            .await
+            .expect("save");
+        let mut other = session("s3", SessionState::Running, 99);
+        other.agent = AgentKind::Vscode;
+        tx.save_session(&other).await.expect("save");
+        tx.commit().await.expect("commit");
+
+        assert_eq!(
+            db.last_agent_event_at_ms(AgentKind::ClaudeCode)
+                .await
+                .expect("query"),
+            Some(30)
+        );
     }
 
     #[tokio::test]

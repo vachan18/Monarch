@@ -10,6 +10,8 @@ const COMMANDS: &[&str] = &[
     "set_notifications_enabled",
     "set_launch_on_startup",
     "show_dashboard",
+    "get_claude_code_status",
+    "set_claude_code_enabled",
 ];
 
 fn main() {

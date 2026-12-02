@@ -1,6 +1,7 @@
 mod actions;
 mod commands;
 mod config;
+mod connectors;
 mod placement;
 mod settings;
 mod tray;
@@ -17,6 +18,7 @@ use tauri::{App, AppHandle, Manager, RunEvent};
 use tracing_subscriber::EnvFilter;
 
 use crate::config::{AppConfig, ConfigError};
+use crate::connectors::{ClaudeCodeConnector, Connectors};
 use crate::settings::SettingsStore;
 
 /// Passed by the Windows startup entry so Monarch starts in the tray without opening the
@@ -91,6 +93,8 @@ pub fn run() {
             commands::set_notifications_enabled,
             commands::set_launch_on_startup,
             commands::show_dashboard,
+            commands::get_claude_code_status,
+            commands::set_claude_code_enabled,
         ])
         .on_window_event(windows::handle_window_event)
         .setup(|app| {
@@ -178,6 +182,20 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         async move { store.run_writer().await }
     });
     let engine = start_event_engine(&config, database.clone())?;
+    let claude_code = match app.path().home_dir() {
+        Ok(home_dir) => Some(Arc::new(ClaudeCodeConnector::new(
+            &config.data_dir,
+            &home_dir,
+        ))),
+        Err(error) => {
+            tracing::warn!(%error, "home directory not found; the Claude Code integration is unavailable");
+            None
+        }
+    };
+    if let Some(connector) = &claude_code {
+        connector.deliver_buffered_events(engine.handle().clone());
+    }
+    app.manage(Connectors { claude_code });
     app.manage(EngineState(Mutex::new(Some(engine))));
     app.manage(database);
     app.manage(SettingsWriter(writer));

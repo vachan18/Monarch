@@ -1,0 +1,9 @@
+{
+  "session_id": "5f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20",
+  "transcript_path": "C:\\Users\\dev\\.claude\\projects\\C--work-demo\\5f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20.jsonl",
+  "cwd": "C:\\work\\demo",
+  "permission_mode": "default",
+  "hook_event_name": "Notification",
+  "message": "Claude is waiting for your input",
+  "notification_type": "idle_prompt"
+}

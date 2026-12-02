@@ -7,9 +7,9 @@ This document describes the **current** structure and marks planned components e
 ## System overview
 
 ```text
- Claude Code ──(hooks)───────┐
- Antigravity ──(hooks)───────┤  planned: adapters translate provider payloads
- VS Code ext ──(Extension API)┘  into the normalized AgentEvent (monarch-events)
+ Claude Code ──(hooks)───────┐  monarch-claude-code: hook payload → AgentEvent
+ Antigravity ──(hooks)───────┤  planned
+ VS Code ext ──(Extension API)┘  planned
                               │
                               ▼  POST /v1/events — 127.0.0.1 only, bearer token, 16 KiB limit
                   ┌──────────────────────────────┐
@@ -52,9 +52,11 @@ Monarch/
 │           ├── src/settings.rs     #   persisted desktop preferences, debounced writer
 │           ├── src/actions.rs      #   shared actions used by tray and commands
 │           ├── src/commands.rs     #   frontend-callable commands
+│           ├── src/connectors.rs   #   Claude Code integration on/off, health, buffered events
 │           ├── src/config.rs       #   environment configuration
 │           └── capabilities/       #   per-window permissions (least privilege)
 ├── crates/
+│   ├── monarch-claude-code/       # Claude Code hooks connector (mapping, redaction, buffer, installer)
 │   ├── monarch-engine/            # Local HTTP/WebSocket event service, sessions, projects, bus
 │   ├── monarch-events/            # Normalized event model + validation (Rust)
 │   └── monarch-storage/           # SQLite access + embedded migrations
@@ -126,12 +128,19 @@ Receives events from local adapters, maintains sessions and projects, persists e
 - `WriteTx` wraps a `BEGIN IMMEDIATE` transaction for the engine's atomic per-event write; reads (`recent_sessions`, `recent_projects`, `events_after`, `recent_events`) back the WebSocket snapshot.
 - Queries use bound parameters only. Query APIs are added with the features that need them.
 
+### Claude Code connector (`crates/monarch-claude-code`)
+
+Translates Claude Code hook payloads into `AgentEvent`s and delivers them; manages Monarch's entries in Claude Code's `settings.json`. Depends only on `monarch-events`. Details, event mapping and the settings format: [INTEGRATIONS.md](INTEGRATIONS.md#claude-code).
+
+- **Hook process:** Claude Code runs `monarch-desktop.exe --monarch-claude-code-hook --data-dir <dir>`. `main.rs` dispatches this before the Tauri app is built. The process parses the payload (metadata only), maps and redacts it, and posts it to the event service with a minimal blocking loopback HTTP client. It never writes to stdout and always exits 0.
+- **Buffer:** undelivered events go to a bounded JSONL spool (500 events, OS file lock). It is drained by later hooks and by the desktop app at startup, through `EngineHandle::submit`.
+- **Desktop:** `connectors.rs` installs/removes the hooks and reports health (`get_claude_code_status`, `set_claude_code_enabled`, dashboard window only).
+
 ### Planned components
 
 | Component                 | Phase | Notes                                                                 |
 | ------------------------- | ----- | --------------------------------------------------------------------- |
 | Live UI data source       | 2     | Replace the preview `DataSource` with one fed by `/v1/ws`             |
-| Claude Code adapter       | 3     | Official Claude Code hooks; existing user hook config is preserved    |
 | VS Code / Copilot adapter | 4     | Documented VS Code Extension APIs only; no private Copilot APIs       |
 | Antigravity adapter       | 5     | Documented Antigravity hooks                                          |
 | Desktop notifications     | 6     | The tray/dashboard preference exists; delivery is not implemented yet |
@@ -191,3 +200,9 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 **Decision:** A Tauri-independent crate runs an axum server on `127.0.0.1`. Adapters POST events with a per-install bearer token read from `event-service.json`; the UI subscribes over WebSocket. A bounded queue feeds one processor task that performs every database write and publishes to a bounded broadcast bus. Sequence numbers are event row ids, which reconnecting clients use to resume.
 **Why:** HTTP is easy to call from hook scripts in any language and from the VS Code extension; WebSocket reaches the webview without new Tauri permissions. A single writer gives a total order of session changes (SQLite serializes writes anyway), so state transitions stay simple and testable as a pure function. Bounded queues keep memory flat under bursts and turn overload into explicit `503`s instead of latency. Persisting before acknowledging gives adapters at-least-once delivery, and `(agent, eventId)` de-duplication makes retries safe.
 **Revisit when:** Event volume needs batched writes, or a remote (non-loopback) client is required.
+
+### AD-11: Claude Code hooks run the Monarch executable itself, asynchronously
+
+**Decision:** The Claude Code connector registers exec-form `async` command hooks that run `monarch-desktop.exe --monarch-claude-code-hook`, handled in `main()` before Tauri starts. The hook delivers over the existing HTTP endpoint and buffers to a bounded on-disk spool when Monarch is unreachable. Only handlers whose first argument is the Monarch marker are ever added or removed from `settings.json`.
+**Why:** The executable always exists at a known path in development and installed builds, so no separate sidecar must be bundled and kept in sync. Exec form avoids shell quoting and injection. `async` hooks never delay Claude Code and their output is ignored, so the integration is structurally unable to approve or block anything. Reusing `POST /v1/events` keeps a single authenticated ingestion path; the spool turns Monarch downtime into delayed rather than lost events.
+**Revisit when:** Claude Code offers a push mechanism that needs no process per event, or hook volume makes process start-up cost noticeable.

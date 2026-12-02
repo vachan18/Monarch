@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Claude Code integration (Phase 3, `monarch-claude-code` crate): official lifecycle hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `Stop`, `StopFailure`, `TaskCompleted`, `SessionEnd`) mapped to normalized events with session and project correlation; secret redaction of summaries; delivery to the local event service with a bounded on-disk buffer while Monarch is unavailable, drained by later hooks and at app start. Monarch's executable handles the hook (`--monarch-claude-code-hook`) as an `async` exec-form command, so it never blocks Claude Code or answers permission requests.
+- Settings → Claude Code card: turn the integration on/off, repair outdated hooks, and see health, last event, buffered events and the settings file. Monarch only adds or removes its own entries in `~/.claude/settings.json` (backup, atomic write, invalid files untouched). New commands `get_claude_code_status` and `set_claude_code_enabled` (dashboard window only).
+- `docs/INTEGRATIONS.md`.
+
 - Event engine (Phase 2, `monarch-engine` crate): local HTTP ingestion on `127.0.0.1` with per-install bearer-token authentication, `Host` checks, 16 KiB body limit and schema validation; normalization; per-session lifecycle state machine (`detected`, `starting`, `running`, `waiting_for_input`, `completed`, `failed`, `interrupted`, `disconnected`); projects derived from workspace paths; bounded queue, single writer and event bus; SQLite persistence with `(agent, eventId)` de-duplication; WebSocket broadcasting with snapshot and replay for reconnecting clients; inactivity detection; graceful shutdown. Started by the desktop app, which writes `event-service.json` for adapters.
 - Migration `20261203000000_event_engine`: `projects` table, session state/project columns, event `outcome`; maps stored schema v1 kinds to v2.
 - `MONARCH_PORT` environment variable.
