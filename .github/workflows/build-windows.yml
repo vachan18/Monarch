@@ -21,6 +21,9 @@ on:
       - "pnpm-workspace.yaml"
       - ".github/workflows/build-windows.yml"
   pull_request:
+    # `edited` re-runs CI when a stacked PR's base branch is retargeted to main;
+    # the default types (opened, synchronize, reopened) do not fire on a base change.
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
     paths:
       - "apps/desktop/**"
