@@ -28,6 +28,25 @@ const permission = record({
 const completed = record({ id: 3, readAtMs: 5 });
 
 describe("notification history (desktop backend)", () => {
+  it("labels observed context and AI interpretation separately", async () => {
+    const backend = fakeNotificationClient([
+      record({
+        id: 11,
+        title: "Claude Code finished its task",
+        observedContext: "Recent steps: Edit succeeded: auth.ts · Tests failed",
+        aiContext: "Claude Code finished after the tests failed.",
+      }),
+    ]);
+    renderLive(backend);
+    const list = await screen.findByRole("list", { name: "Notifications" });
+    expect(within(list).getByText("Observed:")).toBeTruthy();
+    expect(
+      within(list).getByText("Recent steps: Edit succeeded: auth.ts · Tests failed"),
+    ).toBeTruthy();
+    expect(within(list).getByText("AI interpretation:")).toBeTruthy();
+    expect(within(list).getByText("Claude Code finished after the tests failed.")).toBeTruthy();
+  });
+
   it("lists the backend history with priorities and updates when it changes", async () => {
     const backend = fakeNotificationClient([permission, completed]);
     renderLive(backend);

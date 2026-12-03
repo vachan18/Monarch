@@ -1,20 +1,18 @@
 import { AGENT_KINDS } from "@monarch/event-schema";
-import { useId } from "react";
-import { usePreferences, type Preferences } from "../app/preferences";
 import { AgentIcon } from "../components/AgentBadge";
+import { AiSettingsCard } from "../components/AiSettingsCard";
 import { AntigravityConnectorCard } from "../components/AntigravityConnectorCard";
 import { ClaudeCodeConnectorCard } from "../components/ClaudeCodeConnectorCard";
 import { NotificationSettingsCard } from "../components/NotificationSettingsCard";
 import { PageHeader } from "../components/PageHeader";
 import { SettingList, SettingRow } from "../components/SettingRow";
 import { ConnectionBadge } from "../components/StatusIndicator";
-import { Badge } from "../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { Select } from "../components/ui/select";
 import { Switch } from "../components/ui/switch";
 import { useData } from "../data/DataProvider";
 import { AGENT_META } from "../domain/agents";
 import type { SettingsState } from "../hooks/useDesktopSettings";
+import type { InsightPreferences, InsightsClient } from "../lib/insights";
 import type { NotificationPreferences } from "../lib/notifications";
 import type { DesktopSettings } from "../lib/settings";
 import { WidgetGallery } from "../widget/WidgetGallery";
@@ -55,12 +53,16 @@ interface SettingsScreenProps {
   desktop: SettingsState;
   onDesktopChange: (key: SettingKey, value: boolean) => void;
   onNotificationPreferencesChange: (preferences: NotificationPreferences) => void;
+  onInsightPreferencesChange: (preferences: InsightPreferences) => void;
+  insightsClient: InsightsClient | null;
 }
 
 export function SettingsScreen({
   desktop,
   onDesktopChange,
   onNotificationPreferencesChange,
+  onInsightPreferencesChange,
+  insightsClient,
 }: SettingsScreenProps) {
   return (
     <>
@@ -82,7 +84,11 @@ export function SettingsScreen({
             </CardContent>
           </Card>
           <NotificationSettingsCard state={desktop} onChange={onNotificationPreferencesChange} />
-          <AiCard />
+          <AiSettingsCard
+            state={desktop}
+            client={insightsClient}
+            onChange={onInsightPreferencesChange}
+          />
         </div>
         <div className="flex flex-col gap-4">
           <Card>
@@ -154,83 +160,6 @@ export function DesktopSettingsBody({
         </>
       );
   }
-}
-
-type BooleanPreference = {
-  [K in keyof Preferences]: Preferences[K] extends boolean ? K : never;
-}[keyof Preferences];
-
-function PreferenceSwitch({
-  name,
-  label,
-  description,
-  disabled,
-}: {
-  name: BooleanPreference;
-  label: string;
-  description: string;
-  disabled?: boolean;
-}) {
-  const { preferences, update } = usePreferences();
-  return (
-    <SettingRow label={label} description={description}>
-      {(labelId) => (
-        <Switch
-          aria-labelledby={labelId}
-          disabled={disabled}
-          checked={preferences[name]}
-          onCheckedChange={(value) => update(name, value)}
-        />
-      )}
-    </SettingRow>
-  );
-}
-
-function PreviewNote() {
-  return <Badge tone="neutral">Applies in a later release</Badge>;
-}
-
-function AiCard() {
-  const { preferences, update } = usePreferences();
-  const providerId = useId();
-  return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle>AI summaries</CardTitle>
-          <CardDescription>Summarize finished sessions with your own API key</CardDescription>
-        </div>
-        <PreviewNote />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={providerId} className="text-sm font-medium">
-            Provider
-          </label>
-          <Select
-            id={providerId}
-            value={preferences.aiProvider}
-            onChange={(e) => update("aiProvider", e.target.value as Preferences["aiProvider"])}
-          >
-            <option value="off">Off</option>
-            <option value="anthropic">Anthropic</option>
-            <option value="google">Google AI</option>
-          </Select>
-          <p className="text-xs text-muted">
-            Only short event summaries are sent — never full prompts, code or tool output.
-          </p>
-        </div>
-        <SettingList>
-          <PreferenceSwitch
-            name="aiSummaries"
-            label="Summarize completed sessions"
-            description="Generate a short recap when a session ends."
-            disabled={preferences.aiProvider === "off"}
-          />
-        </SettingList>
-      </CardContent>
-    </Card>
-  );
 }
 
 function IntegrationsCard() {

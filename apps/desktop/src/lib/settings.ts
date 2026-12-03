@@ -1,5 +1,6 @@
 import { invoke as tauriInvoke, isTauri } from "@tauri-apps/api/core";
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { InsightPreferences } from "./insights";
 import type { NotificationPreferences } from "./notifications";
 
 /** Mirrors `SettingsView` in `src-tauri/src/actions.rs`. */
@@ -10,6 +11,7 @@ export interface DesktopSettings {
   notificationsEnabled: boolean;
   launchOnStartup: boolean;
   notifications: NotificationPreferences;
+  insights: InsightPreferences;
 }
 
 /** Event emitted by the backend after any settings change (tray, dashboard or widget). */
@@ -26,6 +28,7 @@ export interface SettingsClient {
   setNotificationsEnabled(enabled: boolean): Promise<DesktopSettings>;
   setLaunchOnStartup(enabled: boolean): Promise<DesktopSettings>;
   setNotificationPreferences(preferences: NotificationPreferences): Promise<DesktopSettings>;
+  setInsightPreferences(preferences: InsightPreferences): Promise<DesktopSettings>;
   showDashboard(): Promise<void>;
   onChange(handler: (settings: DesktopSettings) => void): Promise<UnlistenFn>;
 }
@@ -47,6 +50,7 @@ export function createSettingsClient(
     setLaunchOnStartup: (enabled) => invoke("set_launch_on_startup", { enabled }),
     setNotificationPreferences: (preferences) =>
       invoke("set_notification_preferences", { preferences }),
+    setInsightPreferences: (preferences) => invoke("set_insight_preferences", { preferences }),
     showDashboard: () => invoke("show_dashboard"),
     onChange: (handler) =>
       listen<DesktopSettings>(SETTINGS_CHANGED_EVENT, (event) => handler(event.payload)),

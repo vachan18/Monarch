@@ -164,7 +164,7 @@ pub fn load_secret() -> Result<Option<String>, Error> {
     load_secret_from(VAULT_RESOURCE)
 }
 
-fn load_secret_from(resource: &str) -> Result<Option<String>, Error> {
+pub fn load_secret_from(resource: &str) -> Result<Option<String>, Error> {
     let vault = PasswordVault::new()?;
     let Some(credential) = vault_entry(&vault, resource)? else {
         return Ok(None);
@@ -177,7 +177,7 @@ pub fn store_secret(secret: &str) -> Result<(), Error> {
     store_secret_in(VAULT_RESOURCE, secret)
 }
 
-fn store_secret_in(resource: &str, secret: &str) -> Result<(), Error> {
+pub fn store_secret_in(resource: &str, secret: &str) -> Result<(), Error> {
     let vault = PasswordVault::new()?;
     // Replace rather than add a second entry.
     if let Some(existing) = vault_entry(&vault, resource)? {
@@ -194,7 +194,7 @@ pub fn delete_secret() -> Result<(), Error> {
     delete_secret_in(VAULT_RESOURCE)
 }
 
-fn delete_secret_in(resource: &str) -> Result<(), Error> {
+pub fn delete_secret_in(resource: &str) -> Result<(), Error> {
     let vault = PasswordVault::new()?;
     if let Some(existing) = vault_entry(&vault, resource)? {
         vault.Remove(&existing)?;

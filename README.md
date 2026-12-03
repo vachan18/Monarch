@@ -43,6 +43,7 @@ Monarch/
 │   ├── monarch-claude-code/    # Claude Code hooks connector
 │   ├── monarch-engine/         # Local event service: ingestion, sessions, projects, WebSocket
 │   ├── monarch-events/         # Normalized agent event model + validation (Rust)
+│   ├── monarch-insights/       # Analytics, observed-fact summaries, optional AI (Google AI, Groq, Anthropic)
 │   ├── monarch-notify/         # Notification policy: priorities, preferences, quiet hours, dedup, alert sounds
 │   └── monarch-storage/        # SQLite access + migrations/
 ├── packages/
@@ -113,6 +114,8 @@ Desktop preferences (floating widget visibility, position, size and always-on-to
 
 **Notifications and voice.** Monarch shows Windows notifications, plays an alert sound (a dedicated sound when an agent asks for permission, notification sounds otherwise) and (optionally) speaks alerts with an installed Windows voice. By default only High and Critical alerts (finished tasks, failed builds and tests, permission requests, agent errors) interrupt you; voice is off until you choose **Sound & voice**. While Windows notifications are off for Monarch or Do not disturb / Focus Assist is on, Monarch makes no sound. Development builds (`pnpm dev`) have no Start menu shortcut, so their notifications are attributed to Windows PowerShell; installed builds use Monarch's own identity. Spoken alerts use the ElevenLabs voice **Bunty – Smart Friendly Assistant** once you paste your ElevenLabs API key under **Settings › Alerts, sound & voice › Voice** (stored in Windows Credential Manager); without a key, offline, or if ElevenLabs refuses a request, the local Windows voice is used. Each announcement phrase is sent to ElevenLabs once and then played from a local cache. ElevenLabs only allows Voice Library voices such as Bunty through the API on paid plans. A permission alert tells you which session is waiting: answer the prompt in the agent itself — Monarch never approves or denies anything. **Launch on Windows startup** adds a per-user entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; toggling it during `pnpm dev` registers the development executable, so turn it off again before switching to an installed build.
 
+**AI summaries (optional).** Analytics, summaries of observed facts and notification context work without any AI provider. To add AI interpretations, open **Settings › AI summaries**, turn them on, choose **Google AI** (free tier), **Groq** (free plan) or **Anthropic** (paid), and paste an API key created in Google AI Studio, the GroqCloud console or the Claude Console — consumer subscriptions such as Gemini or Claude.ai do not include API access. Keys are stored in Windows Credential Manager. AI summaries are generated only when you click **Generate AI summary** (and, if you turn it on, for important alerts). Only sanitized facts are sent; see [SECURITY.md](SECURITY.md).
+
 ## Testing
 
 ```powershell
@@ -170,7 +173,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and recommended bra
 - [x] **Phase 3 — Claude Code integration:** lifecycle hooks mapped to normalized events, safe install/remove in Claude Code settings, connector health, buffering while Monarch is unavailable
 - [x] **Phase 4 — VS Code / GitHub Copilot integration:** Monarch Connector extension (workspace, terminals, terminal commands, tasks, saves, idle signal), opt-in Copilot status tool, redaction and configurable collection, reconnection and buffering, status-bar health, packaged `.vsix`
 - [x] **Phase 5 — Google Antigravity integration:** documented hooks mapped to normalized events, safe install/remove in global and workspace `hooks.json`, neutral hook responses, connector health, buffering while Monarch is unavailable
-- [ ] **Phase 6 — Intelligent notifications and insights** _(Windows notifications, sounds, voice, priorities, quiet hours, per-agent settings, deduplication and history done; AI summaries and insights pending)_
+- [x] **Phase 6 — Intelligent notifications and insights:** Windows notifications, sounds, voice, priorities, quiet hours, per-agent settings, deduplication and history; local analytics (tasks, failures, sessions, agent and project breakdowns, daily/weekly trends); observed-fact summaries for sessions, projects, recent activity, daily reports and errors; notification context; optional, cached and rate-limited AI summaries through Google AI, Groq or Anthropic with your own API key
 - [ ] **Phase 7 — Signed installers and release pipeline**
 
 ## License

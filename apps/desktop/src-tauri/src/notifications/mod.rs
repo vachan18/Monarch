@@ -13,7 +13,7 @@ mod audio;
 pub mod elevenlabs;
 #[cfg_attr(windows, path = "platform_windows.rs")]
 #[cfg_attr(not(windows), path = "platform_other.rs")]
-mod platform;
+pub(crate) mod platform;
 mod sounds;
 
 use std::path::Path;
@@ -34,6 +34,7 @@ use tokio::sync::broadcast::error::RecvError;
 pub use audio::AudioQueue;
 pub use platform::VoiceInfo;
 
+use crate::insights::{self, ContextJob, ContextSender};
 use crate::settings::SettingsStore;
 use crate::windows;
 
@@ -125,6 +126,7 @@ impl NotificationService {
         database: Database,
         store: Arc<SettingsStore>,
         data_dir: &Path,
+        context: ContextSender,
     ) -> Self {
         let app_id = AppId::for_app(app);
         let emitter = app.clone();
@@ -148,6 +150,7 @@ impl NotificationService {
             app_id: app_id.clone(),
             notifier: Notifier::default(),
             inserted: 0,
+            context,
         };
         let task = tauri::async_runtime::spawn(async move {
             let mut worker = worker;
@@ -197,6 +200,8 @@ struct Worker<R: Runtime> {
     app_id: AppId,
     notifier: Notifier,
     inserted: u32,
+    /// Adds observed (and optionally AI) context after the alert went out.
+    context: ContextSender,
 }
 
 impl<R: Runtime> Worker<R> {
@@ -255,6 +260,16 @@ impl<R: Runtime> Worker<R> {
             if outcome == PushOutcome::Dropped {
                 tracing::debug!("announcement queue full; alert not announced");
             }
+        }
+        // Last, so context can never delay the alert itself.
+        if insights::wants_context(dispatch.alert.category) {
+            self.context.submit(ContextJob {
+                notification_id: record.id,
+                agent: record.agent,
+                session_id: record.session_id.clone(),
+                event_seq: record.event_seq,
+                title: record.title.clone(),
+            });
         }
     }
 

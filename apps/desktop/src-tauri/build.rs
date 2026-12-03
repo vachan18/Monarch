@@ -28,6 +28,13 @@ const COMMANDS: &[&str] = &[
     "get_voice_service_status",
     "set_elevenlabs_api_key",
     "remove_elevenlabs_api_key",
+    "set_insight_preferences",
+    "get_ai_status",
+    "set_ai_api_key",
+    "remove_ai_api_key",
+    "get_analytics",
+    "get_summary",
+    "clear_ai_cache",
 ];
 
 fn main() {

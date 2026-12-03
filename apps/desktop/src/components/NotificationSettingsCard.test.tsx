@@ -6,6 +6,7 @@ import { NotificationCenterProvider } from "../data/NotificationCenter";
 import type { NotificationPreferences, NotificationSystemStatus } from "../lib/notifications";
 import { DEFAULT_PREFERENCES, fakeNotificationClient } from "../test/fakeNotificationClient";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
+import { DEFAULT_INSIGHT_PREFERENCES } from "../test/fakeInsightsClient";
 
 function renderCard(
   preferences: NotificationPreferences = DEFAULT_PREFERENCES,
@@ -27,6 +28,7 @@ function renderCard(
             notificationsEnabled: true,
             launchOnStartup: false,
             notifications: preferences,
+            insights: DEFAULT_INSIGHT_PREFERENCES,
           },
         }}
         onChange={onChange}
@@ -115,6 +117,7 @@ describe("alert settings", () => {
                 ...DEFAULT_PREFERENCES,
                 quietHours: { ...DEFAULT_PREFERENCES.quietHours, enabled: true },
               },
+              insights: DEFAULT_INSIGHT_PREFERENCES,
             },
           }}
           onChange={onChange}
