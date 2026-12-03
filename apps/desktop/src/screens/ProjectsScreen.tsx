@@ -80,13 +80,17 @@ export function ProjectsScreen({ snapshot, nowMs, navigate }: ScreenProps) {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-                      <span className="inline-flex items-center gap-1.5">
-                        <GitBranch aria-hidden="true" className="size-3.5 text-subtle" />
-                        <span className="font-mono text-[11px]">{project.branch}</span>
-                      </span>
-                      <span>{project.language}</span>
-                    </div>
+                    {(project.branch || project.language) && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                        {project.branch && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <GitBranch aria-hidden="true" className="size-3.5 text-subtle" />
+                            <span className="font-mono text-[11px]">{project.branch}</span>
+                          </span>
+                        )}
+                        {project.language && <span>{project.language}</span>}
+                      </div>
+                    )}
 
                     <dl className="grid w-full grid-cols-3 gap-3 border-t border-line pt-4">
                       <Metric label="Sessions" value={totalSessions} />

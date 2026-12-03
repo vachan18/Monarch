@@ -35,6 +35,7 @@ const COMMANDS: &[&str] = &[
     "get_analytics",
     "get_summary",
     "clear_ai_cache",
+    "get_event_service",
 ];
 
 fn main() {

@@ -1,0 +1,69 @@
+[
+  {
+    "type": "event",
+    "event": {
+      "seq": 42,
+      "agent": "claude_code",
+      "eventId": "3f1c2a9e-0d4b-4c3a-9a51-7c2f8e6b1d20",
+      "sessionId": "session-7d1e",
+      "kind": "test_completed",
+      "occurredAtMs": 1764547200000,
+      "receivedAtMs": 1764547200125,
+      "toolName": "Bash",
+      "summary": "Ran the test suite",
+      "outcome": "failure"
+    },
+    "session": {
+      "agent": "claude_code",
+      "sessionId": "session-7d1e",
+      "projectId": 7,
+      "workspace": "C:\\projects\\demo",
+      "state": "running",
+      "currentTool": "Bash",
+      "startedAtMs": 1764546000000,
+      "lastEventAtMs": 1764547200000,
+      "stateChangedAtMs": 1764546100000
+    },
+    "project": {
+      "id": 7,
+      "path": "C:\\projects\\demo",
+      "name": "demo",
+      "firstSeenAtMs": 1764546000000,
+      "lastActivityAtMs": 1764547200000
+    }
+  },
+  {
+    "type": "event",
+    "event": {
+      "seq": 43,
+      "agent": "vscode",
+      "eventId": "vscode-1",
+      "sessionId": "window-1",
+      "kind": "session_started",
+      "occurredAtMs": 1764547300000,
+      "receivedAtMs": 1764547300010
+    },
+    "session": {
+      "agent": "vscode",
+      "sessionId": "window-1",
+      "state": "starting",
+      "startedAtMs": 1764547300000,
+      "lastEventAtMs": 1764547300000,
+      "stateChangedAtMs": 1764547300000
+    }
+  },
+  {
+    "type": "session_updated",
+    "session": {
+      "agent": "antigravity",
+      "sessionId": "conversation-9",
+      "projectId": 3,
+      "workspace": "/home/dev/site",
+      "state": "interrupted",
+      "startedAtMs": 1764540000000,
+      "lastEventAtMs": 1764543600000,
+      "stateChangedAtMs": 1764543600000,
+      "endedAtMs": 1764543600000
+    }
+  }
+]

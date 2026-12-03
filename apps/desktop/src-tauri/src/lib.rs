@@ -19,6 +19,7 @@ use tauri::async_runtime::JoinHandle;
 use tauri::{App, AppHandle, Manager, RunEvent};
 use tracing_subscriber::EnvFilter;
 
+use crate::commands::EventServiceEndpoint;
 use crate::config::{AppConfig, ConfigError};
 use crate::connectors::{AntigravityConnector, ClaudeCodeConnector, Connectors};
 use crate::insights::Intelligence;
@@ -122,6 +123,7 @@ pub fn run() {
             commands::get_analytics,
             commands::get_summary,
             commands::clear_ai_cache,
+            commands::get_event_service,
         ])
         .on_window_event(windows::handle_window_event)
         .setup(|app| {
@@ -214,7 +216,7 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         let store = Arc::clone(&store);
         async move { store.run_writer().await }
     });
-    let engine = start_event_engine(&config, database.clone())?;
+    let (engine, endpoint) = start_event_engine(&config, database.clone())?;
     let (claude_code, antigravity) = match app.path().home_dir() {
         Ok(home_dir) => (
             Some(Arc::new(ClaudeCodeConnector::new(
@@ -253,6 +255,7 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         antigravity,
     });
     app.manage(EngineState(Mutex::new(Some(engine))));
+    app.manage(endpoint);
     app.manage(database);
     app.manage(SettingsWriter(writer));
     app.manage(Arc::clone(&store));
@@ -266,8 +269,12 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
     Ok(())
 }
 
-/// Starts the local event service and publishes its port and token for agent adapters.
-fn start_event_engine(config: &AppConfig, database: Database) -> Result<EventEngine, StartupError> {
+/// Starts the local event service and publishes its port and token for agent adapters. The
+/// returned endpoint lets the UI windows open the live activity stream.
+fn start_event_engine(
+    config: &AppConfig,
+    database: Database,
+) -> Result<(EventEngine, EventServiceEndpoint), StartupError> {
     let service_file = config.service_file_path();
     let token = service_file::load_or_generate_token(&service_file)?;
     let mut engine_config = EngineConfig::default();
@@ -276,16 +283,15 @@ fn start_event_engine(config: &AppConfig, database: Database) -> Result<EventEng
     }
     let engine =
         tauri::async_runtime::block_on(EventEngine::start(database, token.clone(), engine_config))?;
-    if let Err(source) =
-        service_file::write_service_file(&service_file, engine.local_addr().port(), &token)
-    {
+    let port = engine.local_addr().port();
+    if let Err(source) = service_file::write_service_file(&service_file, port, &token) {
         tauri::async_runtime::block_on(engine.shutdown());
         return Err(StartupError::ServiceFile {
             path: service_file,
             source,
         });
     }
-    Ok(engine)
+    Ok((engine, EventServiceEndpoint { port, token }))
 }
 
 /// Logs to stderr. Release builds on Windows have no console, so persistent log files are

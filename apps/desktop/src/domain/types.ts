@@ -7,10 +7,20 @@ export type { AgentKind, EventKind };
  * the dashboard never talks to a specific agent integration directly.
  */
 
-/** `waiting` means the agent reported that it needs the user (e.g. a permission prompt). */
-export type SessionStatus = "running" | "waiting" | "idle" | "completed" | "failed";
+/**
+ * `waiting` means the agent reported that it needs the user (e.g. a permission prompt).
+ * `interrupted`: the session ended while the agent was working or waiting for the user.
+ * `disconnected`: Monarch stopped hearing from a session that had not ended.
+ */
+export type SessionStatus =
+  "running" | "waiting" | "idle" | "completed" | "failed" | "interrupted" | "disconnected";
 
-export type ConnectionStatus = "connected" | "disconnected" | "not_configured";
+/**
+ * `connected`: the agent has a live session. `idle`: events were received, but no session is
+ * live. `not_seen`: no events from this agent yet. `not_configured`: the integration is off.
+ */
+export type ConnectionStatus =
+  "connected" | "disconnected" | "idle" | "not_seen" | "not_configured";
 
 export interface AgentConnection {
   agent: AgentKind;
@@ -38,9 +48,10 @@ export interface Session {
   currentTool?: string;
   branch?: string;
   model?: string;
-  promptCount: number;
-  toolCalls: number;
-  filesChanged: number;
+  /** Counters are only set when the source reports them; the event engine does not. */
+  promptCount?: number;
+  toolCalls?: number;
+  filesChanged?: number;
   attention?: Attention;
 }
 
@@ -62,8 +73,9 @@ export interface Project {
   id: string;
   name: string;
   path: string;
-  branch: string;
-  language: string;
+  /** Only set when the source reports it; the event engine does not. */
+  branch?: string;
+  language?: string;
   lastActivityMs: number;
 }
 

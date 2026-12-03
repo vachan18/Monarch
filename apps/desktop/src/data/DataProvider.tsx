@@ -7,14 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { AppNotification, Snapshot } from "../domain/types";
-import { errorMessage } from "../lib/settings";
-import type { DataSource, LinkStatus } from "./source";
+import type { AppNotification, Session } from "../domain/types";
+import type { DataSource, SourceUpdate } from "./source";
 
-export type DataState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; snapshot: Snapshot; link: LinkStatus };
+export type DataState = { status: "loading" } | SourceUpdate;
 
 interface DataContextValue {
   state: DataState;
@@ -31,51 +27,86 @@ const DataContext = createContext<DataContextValue | null>(null);
 
 const LOADING: DataState = { status: "loading" };
 
-/** One load of one source; a new object per (source, retry) pair. */
+/** One subscription to one source; a new object per (source, retry) pair. */
 interface Request {
   source: DataSource;
   attempt: number;
+}
+
+/** When the session started waiting: identifies one particular request for input. */
+function waitingSince(session: Session): number {
+  return session.attention?.sinceMs ?? session.lastActivityMs;
 }
 
 export function DataProvider({ source, children }: { source: DataSource; children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const request = useMemo<Request>(() => ({ source, attempt }), [source, attempt]);
   const [result, setResult] = useState<{ request: Request; state: DataState } | null>(null);
-  // A result from a previous source or attempt is stale: the current request is still loading.
-  const state = result && result.request === request ? result.state : LOADING;
+  // Acknowledged requests for input, by session id. Kept apart from the data so that live
+  // updates do not bring them back, while a new request (another `sinceMs`) is shown again.
+  const [acknowledged, setAcknowledged] = useState<ReadonlyMap<string, number>>(new Map());
+  // A result from a previous source is stale: the current request is still loading. On a
+  // retry of the same source, data already shown stays visible (it is marked offline) until
+  // the new subscription reports, instead of being replaced by a loading skeleton.
+  const sourceState =
+    result &&
+    (result.request === request ||
+      (result.request.source === request.source && result.state.status === "ready"))
+      ? result.state
+      : LOADING;
 
   useEffect(() => {
     const controller = new AbortController();
-    const settle = (next: DataState) => {
-      if (!controller.signal.aborted) setResult({ request, state: next });
-    };
-    request.source
-      .load(controller.signal)
-      .then(({ snapshot, link }) => settle({ status: "ready", snapshot, link }))
-      .catch((error: unknown) => settle({ status: "error", message: errorMessage(error) }));
+    request.source.subscribe(controller.signal, (update) => {
+      if (!controller.signal.aborted) setResult({ request, state: update });
+    });
     return () => controller.abort();
   }, [request]);
 
-  const setState = useCallback(
-    (update: (current: DataState) => DataState) =>
-      setResult((current) => current && { ...current, state: update(current.state) }),
-    [],
-  );
+  const state = useMemo<DataState>(() => {
+    if (sourceState.status !== "ready" || acknowledged.size === 0) return sourceState;
+    let changed = false;
+    const sessions = sourceState.snapshot.sessions.map((session) => {
+      if (session.status !== "waiting" || acknowledged.get(session.id) !== waitingSince(session)) {
+        return session;
+      }
+      changed = true;
+      return { ...session, status: "idle" as const, attention: undefined };
+    });
+    return changed
+      ? { ...sourceState, snapshot: { ...sourceState.snapshot, sessions } }
+      : sourceState;
+  }, [sourceState, acknowledged]);
 
+  // Local notification changes for the preview source. The desktop app manages notifications
+  // through the notification service instead (see NotificationCenter).
   const updateNotifications = useCallback(
     (update: (list: AppNotification[]) => AppNotification[]) =>
-      setState((current) =>
-        current.status === "ready"
+      setResult((current) =>
+        current && current.state.status === "ready"
           ? {
               ...current,
-              snapshot: {
-                ...current.snapshot,
-                notifications: update(current.snapshot.notifications),
+              state: {
+                ...current.state,
+                snapshot: {
+                  ...current.state.snapshot,
+                  notifications: update(current.state.snapshot.notifications),
+                },
               },
             }
           : current,
       ),
-    [setState],
+    [],
+  );
+
+  const acknowledgeAttention = useCallback(
+    (sessionId: string) => {
+      if (sourceState.status !== "ready") return;
+      const session = sourceState.snapshot.sessions.find((s) => s.id === sessionId);
+      if (!session || session.status !== "waiting") return;
+      setAcknowledged((current) => new Map(current).set(sessionId, waitingSince(session)));
+    },
+    [sourceState],
   );
 
   const value = useMemo<DataContextValue>(
@@ -88,24 +119,9 @@ export function DataProvider({ source, children }: { source: DataSource; childre
       markAllNotificationsRead: () =>
         updateNotifications((list) => list.map((n) => (n.read ? n : { ...n, read: true }))),
       dismissNotification: (id) => updateNotifications((list) => list.filter((n) => n.id !== id)),
-      acknowledgeAttention: (sessionId) =>
-        setState((current) =>
-          current.status === "ready"
-            ? {
-                ...current,
-                snapshot: {
-                  ...current.snapshot,
-                  sessions: current.snapshot.sessions.map((s) =>
-                    s.id === sessionId && s.status === "waiting"
-                      ? { ...s, status: "idle", attention: undefined }
-                      : s,
-                  ),
-                },
-              }
-            : current,
-        ),
+      acknowledgeAttention,
     }),
-    [state, source.kind, updateNotifications, setState],
+    [state, source.kind, updateNotifications, acknowledgeAttention],
   );
 
   return <DataContext value={value}>{children}</DataContext>;

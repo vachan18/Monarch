@@ -10,23 +10,10 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { AGENT_META } from "../domain/agents";
+import { AGENT_META, EVENT_LABEL } from "../domain/agents";
 import type { ActivityEvent, EventKind, Severity } from "../domain/types";
 import { formatClock, formatRelative } from "../lib/format";
 import { cn } from "../lib/utils";
-
-export const EVENT_LABEL: Record<EventKind, string> = {
-  session_started: "Session started",
-  activity_started: "Activity started",
-  activity_completed: "Activity finished",
-  permission_required: "Permission required",
-  task_completed: "Task completed",
-  agent_error: "Agent error",
-  session_ended: "Session ended",
-  build_completed: "Build finished",
-  test_completed: "Tests finished",
-  activity_noted: "Activity",
-};
 
 const EVENT_ICON: Record<EventKind, LucideIcon> = {
   session_started: CirclePlay,
