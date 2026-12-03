@@ -176,3 +176,5 @@ Server → client messages (JSON text frames):
 - `{"type":"session_updated","session":{…}}` — a session changed without an event (for example, it became `disconnected`).
 
 To reconnect without losing events, pass the highest `event.seq` received as `since`. A client that falls behind the live stream receives a new `snapshot` the same way. Messages sent by clients are ignored.
+
+Example `event` and `session_updated` messages, with and without optional fields, are in [`packages/event-schema/fixtures/ws-messages.json`](../packages/event-schema/fixtures/ws-messages.json). The engine's serialization (`crates/monarch-engine/tests/ws_contract.rs`) and the desktop UI's parser (`apps/desktop/src/data/live/protocol.test.ts`) are both tested against it.

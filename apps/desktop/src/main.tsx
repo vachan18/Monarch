@@ -2,17 +2,22 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { createLiveSource } from "./data/live/liveSource";
 import "./index.css";
-// Activity uses the preview source until the event engine (Phase 2) is connected.
-import { PreviewApp } from "./mocks/PreviewApp";
+import { isDesktopRuntime } from "./lib/settings";
 
 const root = document.getElementById("root");
 if (!root) {
   throw new Error("Root element #root not found in index.html");
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <PreviewApp />
-  </StrictMode>,
+// Inside the desktop app, activity comes from the event engine. A plain browser (`pnpm dev`)
+// has no backend, so it gets the preview app; the mock module is only loaded there.
+const app = isDesktopRuntime() ? (
+  <App source={createLiveSource()} />
+) : (
+  await import("./mocks/PreviewApp").then(({ PreviewApp }) => <PreviewApp />)
 );
+
+createRoot(root).render(<StrictMode>{app}</StrictMode>);

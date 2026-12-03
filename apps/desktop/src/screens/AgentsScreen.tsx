@@ -173,7 +173,7 @@ function SessionDetail({
     { icon: MessageSquare, label: "Prompts", value: session.promptCount },
     { icon: Wrench, label: "Tool calls", value: session.toolCalls },
     { icon: FileCode2, label: "Files changed", value: session.filesChanged },
-  ];
+  ].filter((stat) => stat.value !== undefined);
 
   return (
     <motion.div

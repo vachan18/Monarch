@@ -6,6 +6,7 @@
 
 use monarch_antigravity::status::ConnectorStatus as AntigravityStatus;
 use monarch_claude_code::status::ConnectorStatus;
+use monarch_engine::AuthToken;
 use std::sync::Arc;
 
 use monarch_insights::{
@@ -393,4 +394,55 @@ pub async fn get_summary(
 #[tauri::command]
 pub async fn clear_ai_cache(intelligence: State<'_, Intelligence>) -> Result<u64, CommandError> {
     Ok(intelligence.service().clear_cache().await?)
+}
+
+/// Where the running event engine listens. Managed at startup, after the engine is bound.
+pub struct EventServiceEndpoint {
+    pub port: u16,
+    pub token: AuthToken,
+}
+
+/// What the UI needs to open the live activity stream (`GET /v1/ws`).
+///
+/// The token is the same per-install secret adapters read from `event-service.json`; the
+/// webview presents it as a WebSocket subprotocol, never in the URL. No `Debug` derive, so it
+/// cannot reach a log by accident.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EventServiceConnection {
+    url: String,
+    token: String,
+}
+
+impl EventServiceEndpoint {
+    pub fn connection(&self) -> EventServiceConnection {
+        EventServiceConnection {
+            url: format!("ws://127.0.0.1:{}/v1/ws", self.port),
+            token: self.token.expose().to_owned(),
+        }
+    }
+}
+
+/// Connection details for the live activity stream (dashboard and widget).
+#[tauri::command]
+pub fn get_event_service(endpoint: State<'_, EventServiceEndpoint>) -> EventServiceConnection {
+    endpoint.connection()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn event_service_connection_points_at_the_loopback_websocket() {
+        let token = AuthToken::generate().expect("token");
+        let endpoint = EventServiceEndpoint {
+            port: 47821,
+            token: token.clone(),
+        };
+        let json = serde_json::to_value(endpoint.connection()).expect("serialize");
+        assert_eq!(json["url"], "ws://127.0.0.1:47821/v1/ws");
+        assert_eq!(json["token"], token.expose());
+        assert_eq!(json.as_object().map(serde_json::Map::len), Some(2));
+    }
 }

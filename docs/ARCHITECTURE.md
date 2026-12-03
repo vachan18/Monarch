@@ -23,7 +23,7 @@ This document describes the **current** structure and marks planned components e
      Tauri IPC (settings) │              │ GET /v1/ws — snapshot + live updates, replay on reconnect
                           ▼              ▼
                   ┌──────────────────────────────┐
-                  │ Desktop UI (React + TS)      │  apps/desktop/src (live data source planned)
+                  │ Desktop UI (React + TS)      │  apps/desktop/src (data/live: WebSocket data source)
                   └──────────────────────────────┘
 ```
 
@@ -39,6 +39,7 @@ Monarch/
 │       │   ├── components/         #   shared components; ui/ holds shadcn-style primitives
 │       │   ├── domain/             #   UI view models + pure selectors (built on event schema)
 │       │   ├── data/               #   DataSource interface + DataProvider
+│       │   │   └── live/           #   live source: /v1/ws protocol, state, connection
 │       │   ├── mocks/              #   preview data source (the only place with fake data)
 │       │   ├── widget/             #   floating widget window (widget.html) + state model
 │       │   ├── styles/theme.css    #   design tokens (dark-first)
@@ -195,11 +196,15 @@ Two layers that are never mixed: **observed facts**, computed locally from store
 - **AI** (`service.rs`, `prompt.rs`, `provider.rs`, `limiter.rs`): `Prompt` holds rules (facts only, no percentages, plain prose) plus observed lines and up to 60 event lines. `provider.rs` builds and parses requests for Google AI (`generateContent`, `x-goog-api-key`), Groq (OpenAI-compatible chat completions, bearer key) and Anthropic (Messages API, `x-api-key`) without I/O. `InsightsService::generate` checks the AI switch and key, then the `ai_summaries` cache (keyed by scope, input hash, provider and model), then takes the single in-flight permit and the per-minute/per-day `RateLimiter`, sends through the injected `Transport` on a blocking thread, and passes the answer through `Prompt::accept` (markdown stripped, sentence limit, sentences with percentages absent from the input dropped).
 - **Desktop** (`insights.rs`): API keys per provider in Credential Manager (`Monarch AI (<provider>)`), HTTPS through WinRT `HttpClient` (45 s, 512 KiB cap). The notification worker submits a `ContextJob` after the toast and audio have been dispatched; a bounded queue (32, dropped when full) feeds one worker that stores `observed_context` and, if enabled, `ai_context`, then emits `notifications-changed`.
 
-### Planned components
+### Live data source (`apps/desktop/src/data/live`)
 
-| Component           | Phase | Notes                                                     |
-| ------------------- | ----- | --------------------------------------------------------- |
-| Live UI data source | 2     | Replace the preview `DataSource` with one fed by `/v1/ws` |
+The dashboard and widget each open their own connection to `GET /v1/ws`.
+
+- **Endpoint:** `get_event_service` (dashboard and widget capabilities) returns `ws://127.0.0.1:<port>/v1/ws` and the token. The token is offered as the `monarch.token.<token>` subprotocol, never put in the URL. The CSP allows `connect-src ws://127.0.0.1:*`.
+- **Protocol** (`protocol.ts`): every message is validated; invalid entries are dropped. `packages/event-schema/fixtures/ws-messages.json` is tested on both sides (`crates/monarch-engine/tests/ws_contract.rs` and `protocol.test.ts`).
+- **State** (`model.ts`): snapshots replace (`reset`) or extend the history, events append once by `seq`, sessions are keyed by `(agent, sessionId)`. Memory is bounded (1,000 events, 500 sessions). Engine states map to UI states (`completed` without `endedAtMs` shows as idle, because the session is still open); `interrupted` and `disconnected` are shown as such. Values the engine does not track (prompt and file counters, branch, language) are left unset and hidden in the UI. Per-day session time for the analytics charts is each session's span from start to last event, split at local midnight.
+- **Connection** (`liveSource.ts`): the first snapshot is delivered at once, later updates are coalesced (100 ms). A connection without a snapshot within 10 s is abandoned. When the connection drops, the last data stays visible as offline and the source reconnects (1, 2, 5, 10, 30 s) with `since=<last seq>`, looking up the endpoint again in case the port changed. Before any data arrives, failures are shown as an error while retrying continues.
+- **Acknowledged prompts** are kept in `DataProvider` as an overlay keyed by session and the time it started waiting, so live updates do not bring them back and a new request for input is shown again.
 
 ## Architectural decisions
 
@@ -248,8 +253,8 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 
 ### AD-9: The UI reads activity through a `DataSource`; preview data is isolated
 
-**Decision:** Screens and the widget read agent activity only through `DataProvider`, which loads a `DataSource` (`src/data/source.ts`). Until the event engine is connected, the composition roots (`main.tsx`, `widget/main.tsx`) pass the preview source from `src/mocks/`, and the top bar shows a "Preview data" badge whenever `source.kind === "preview"`. Desktop settings keep using the real Tauri commands.
-**Why:** The full interface can be built and reviewed before the backend exists, without fabricated data leaking into production modules. Replacing the preview source with a live one is a change to the two entry points only. The preview source can simulate loading, empty, disconnected and error states so each is designed and tested.
+**Decision:** Screens and the widget read agent activity only through `DataProvider`, which subscribes to a `DataSource` (`src/data/source.ts`). Inside the desktop app the composition roots (`main.tsx`, `widget/main.tsx`) pass the live source (`src/data/live/`). A plain browser (`pnpm dev`) has no backend, so it gets the preview source from `src/mocks/`, loaded with a dynamic import so the desktop app never loads it; the top bar shows a "Preview data" badge whenever `source.kind === "preview"`.
+**Why:** The full interface can be built and reviewed before the backend exists, without fabricated data leaking into production modules. Adding the live source changed only the entry points and made `DataSource` push-based (`subscribe` instead of a one-shot `load`). The preview source can simulate loading, empty, disconnected and error states so each is designed and tested.
 
 ### AD-10: Event engine as a loopback HTTP + WebSocket service with a single writer
 

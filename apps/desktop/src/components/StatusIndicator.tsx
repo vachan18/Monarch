@@ -9,6 +9,8 @@ const DOT: Record<SessionStatus, string> = {
   idle: "bg-subtle",
   completed: "bg-accent-strong",
   failed: "bg-error",
+  interrupted: "bg-warning",
+  disconnected: "bg-subtle",
 };
 
 /** Small status dot; animated only for live states. Decorative: pair with a text label. */
@@ -36,6 +38,8 @@ const TONE = {
   idle: "neutral",
   completed: "accent",
   failed: "error",
+  interrupted: "neutral",
+  disconnected: "neutral",
 } as const;
 
 export function StatusBadge({ status }: { status: SessionStatus }) {
@@ -53,6 +57,8 @@ const CONNECTION: Record<
 > = {
   connected: { label: "Connected", tone: "success" },
   disconnected: { label: "Disconnected", tone: "error" },
+  idle: { label: "Idle", tone: "neutral" },
+  not_seen: { label: "No events yet", tone: "neutral" },
   not_configured: { label: "Not set up", tone: "neutral" },
 };
 

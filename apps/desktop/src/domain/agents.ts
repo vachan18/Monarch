@@ -1,5 +1,5 @@
 import { Code2, Rocket, SquareTerminal, type LucideIcon } from "lucide-react";
-import type { AgentKind, SessionStatus } from "./types";
+import type { AgentKind, EventKind, SessionStatus } from "./types";
 
 export interface AgentMeta {
   label: string;
@@ -44,6 +44,21 @@ export const STATUS_LABEL: Record<SessionStatus, string> = {
   idle: "Idle",
   completed: "Completed",
   failed: "Failed",
+  interrupted: "Interrupted",
+  disconnected: "Disconnected",
+};
+
+export const EVENT_LABEL: Record<EventKind, string> = {
+  session_started: "Session started",
+  activity_started: "Activity started",
+  activity_completed: "Activity finished",
+  permission_required: "Permission required",
+  task_completed: "Task completed",
+  agent_error: "Agent error",
+  session_ended: "Session ended",
+  build_completed: "Build finished",
+  test_completed: "Tests finished",
+  activity_noted: "Activity",
 };
 
 /** Sessions that are still live (not finished). */

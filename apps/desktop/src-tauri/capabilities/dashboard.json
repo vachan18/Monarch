@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "dashboard",
-  "description": "Dashboard window: read settings, listen for changes, change preferences, manage notification history, read analytics and summaries, manage AI keys and turn agent integrations on or off. No window, shell, filesystem or other plugin permissions.",
+  "description": "Dashboard window: read settings, listen for changes, change preferences, manage notification history, read analytics and summaries, manage AI keys and turn agent integrations on or off, and open the live activity stream. No window, shell, filesystem or other plugin permissions.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -35,6 +35,7 @@
     "allow-remove-ai-api-key",
     "allow-get-analytics",
     "allow-get-summary",
-    "allow-clear-ai-cache"
+    "allow-clear-ai-cache",
+    "allow-get-event-service"
   ]
 }

@@ -60,10 +60,12 @@ export function SessionCard({ session, projectName, nowMs, selected, onSelect }:
             <span className="font-mono text-[11px]">{session.currentTool}</span>
           </span>
         )}
-        <span className="inline-flex items-center gap-1.5 tabular">
-          <FileCode2 aria-hidden="true" className="size-3.5 text-subtle" />
-          {session.filesChanged} files
-        </span>
+        {session.filesChanged !== undefined && (
+          <span className="inline-flex items-center gap-1.5 tabular">
+            <FileCode2 aria-hidden="true" className="size-3.5 text-subtle" />
+            {session.filesChanged} files
+          </span>
+        )}
         {session.branch && (
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <GitBranch aria-hidden="true" className="size-3.5 shrink-0 text-subtle" />
