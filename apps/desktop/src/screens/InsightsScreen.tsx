@@ -40,7 +40,10 @@ export function InsightsScreen({ navigate }: { navigate: Navigate }) {
   if (!client) {
     return (
       <>
-        <PageHeader title="Insights" description="Analytics and summaries of recorded activity" />
+        <PageHeader
+          title="AI Insights"
+          description="Analytics and summaries of recorded activity"
+        />
         <Card>
           <EmptyState
             icon={Sparkles}
@@ -79,7 +82,7 @@ function LiveInsights({ client, navigate }: { client: InsightsClient; navigate: 
   return (
     <>
       <PageHeader
-        title="Insights"
+        title="AI Insights"
         description="Counted from recorded events, never estimated. AI interpretations are optional and labelled."
         actions={
           <Segmented

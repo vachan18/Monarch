@@ -34,7 +34,7 @@ export function EmptyState({
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <span className="grid size-11 place-items-center rounded-xl border border-error/25 bg-error/10 text-red-300">
+      <span className="grid size-11 place-items-center rounded-xl border border-error/25 bg-error/10 text-error-ink">
         <CircleAlert aria-hidden="true" className="size-5" />
       </span>
       <h3 className="mt-4 text-sm font-medium text-fg">Couldn’t load activity</h3>
@@ -55,7 +55,7 @@ export function DisconnectedBanner({ onRetry }: { onRetry?: () => void }) {
       role="status"
       className="flex flex-wrap items-center gap-3 rounded-xl border border-error/25 bg-error/[0.06] px-4 py-3"
     >
-      <WifiOff aria-hidden="true" className="size-4 shrink-0 text-red-300" />
+      <WifiOff aria-hidden="true" className="size-4 shrink-0 text-error-ink" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-fg">Disconnected from the Monarch event service</p>
         <p className="text-xs text-muted">

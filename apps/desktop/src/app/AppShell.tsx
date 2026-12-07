@@ -6,6 +6,7 @@ import { useNotificationCenter } from "../data/NotificationCenter";
 import { sessionsNeedingAttention } from "../domain/selectors";
 import type { Snapshot } from "../domain/types";
 import { useNow } from "../hooks/useNow";
+import { useSidebarCollapsed } from "../hooks/useSidebarCollapsed";
 import { AgentsScreen } from "../screens/AgentsScreen";
 import { AnalyticsScreen } from "../screens/AnalyticsScreen";
 import { InsightsScreen } from "../screens/InsightsScreen";
@@ -14,12 +15,14 @@ import { OverviewScreen } from "../screens/OverviewScreen";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
 import { TimelineScreen } from "../screens/TimelineScreen";
 import {
-  NAV_ITEMS,
+  isQuickNavShortcut,
+  navItem,
   screenForShortcut,
   type NavParams,
   type Navigate,
   type Screen,
 } from "./navigation";
+import { QuickNav } from "./QuickNav";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
@@ -44,6 +47,9 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
     screen: initialScreen,
     params: {},
   });
+
+  const [quickNavOpen, setQuickNavOpen] = useState(false);
+  const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
 
   const navigate = useCallback<Navigate>((screen, params = {}) => setRoute({ screen, params }), []);
   const notifications = useNotificationCenter();
@@ -71,6 +77,11 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isQuickNavShortcut(event)) {
+        event.preventDefault();
+        setQuickNavOpen((open) => !open);
+        return;
+      }
       const screen = screenForShortcut(event);
       if (screen) {
         event.preventDefault();
@@ -82,8 +93,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
   }, [navigate]);
 
   useEffect(() => {
-    const item = NAV_ITEMS.find((nav) => nav.id === route.screen);
-    document.title = item ? `${item.label} · Monarch` : "Monarch";
+    document.title = `${navItem(route.screen).label} · Monarch`;
   }, [route.screen]);
 
   const snapshot = state.status === "ready" ? state.snapshot : null;
@@ -91,7 +101,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
   const unread = notifications.unread;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas text-fg">
+    <div className="app-backdrop flex h-screen overflow-hidden text-fg">
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-accent px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -101,22 +111,26 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
       <Sidebar
         current={route.screen}
         onNavigate={navigate}
-        agents={snapshot?.agents ?? null}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={toggleSidebar}
         counts={{
           agents: { value: attention, tone: "warning" },
           notifications: { value: unread, tone: "accent" },
         }}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* One scroll container, so content passes beneath the translucent top bar. */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
         <TopBar
+          screen={route.screen}
           state={state}
           preview={sourceKind === "preview"}
           unread={unread}
-          onOpenNotifications={() => navigate("notifications")}
+          onNavigate={navigate}
+          onOpenQuickNav={() => setQuickNavOpen(true)}
           previewControls={previewControls}
         />
-        <main id="main" tabIndex={-1} className="flex-1 overflow-y-auto focus:outline-none">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 lg:px-8 lg:py-8">
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+          <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-5 py-6 lg:px-8 lg:py-8">
             {state.status === "ready" &&
               state.link === "offline" &&
               route.screen !== "settings" &&
@@ -153,6 +167,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
           </div>
         </main>
       </div>
+      <QuickNav open={quickNavOpen} onOpenChange={setQuickNavOpen} onNavigate={navigate} />
     </div>
   );
 }
@@ -165,7 +180,9 @@ function ActiveScreen({
     case "overview":
       return <OverviewScreen {...props} />;
     case "agents":
-      return <AgentsScreen {...props} />;
+      return <AgentsScreen {...props} variant="live" />;
+    case "sessions":
+      return <AgentsScreen {...props} variant="sessions" />;
     case "timeline":
       return <TimelineScreen {...props} />;
     case "projects":

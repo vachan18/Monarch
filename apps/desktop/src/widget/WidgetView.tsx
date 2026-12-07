@@ -75,7 +75,7 @@ export function WidgetView({
           </span>
           <span
             data-tauri-drag-region
-            className={cn("truncate text-xs", error ? "text-red-300" : "text-muted")}
+            className={cn("truncate text-xs", error ? "text-error-ink" : "text-muted")}
           >
             {error ?? model.detail}
           </span>
@@ -171,7 +171,7 @@ function ModeIcon({ mode }: { mode: WidgetMode }) {
     return (
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-xl bg-error/12 text-red-300"
+        className="grid size-9 shrink-0 place-items-center rounded-xl bg-error/12 text-error-ink"
       >
         <Icon className="size-4" />
       </span>

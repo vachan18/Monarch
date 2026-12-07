@@ -35,7 +35,7 @@ export function TimelineScreen({ snapshot, nowMs, params }: ScreenProps) {
   return (
     <>
       <PageHeader
-        title="Activity timeline"
+        title="Activity"
         description={`${results.length} of ${snapshot.events.length} events`}
       />
 
@@ -114,7 +114,7 @@ export function TimelineScreen({ snapshot, nowMs, params }: ScreenProps) {
         {groups.length ? (
           groups.map((group) => (
             <section key={group.dayMs} aria-label={formatDayHeading(group.dayMs, nowMs)}>
-              <h2 className="sticky top-0 z-[1] -mx-5 border-b border-line bg-surface/95 px-5 py-2.5 text-xs font-medium tracking-wide text-subtle uppercase backdrop-blur">
+              <h2 className="sticky top-14 z-[1] -mx-5 border-b border-line bg-surface/95 px-5 py-2.5 text-xs font-medium tracking-wide text-subtle uppercase backdrop-blur">
                 {formatDayHeading(group.dayMs, nowMs)}
                 <span className="ml-2 normal-case tracking-normal">
                   · {group.events.length} events

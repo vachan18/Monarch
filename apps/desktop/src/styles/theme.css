@@ -1,40 +1,67 @@
 /*
- * Monarch design tokens (dark-first). Shared by the dashboard and widget entry points.
- * Fonts are bundled through Fontsource (imported in each entry) because the Tauri CSP
- * only allows same-origin resources.
+ * Monarch design system: tokens and base styles (dark-first). Shared by the dashboard and the
+ * widget entry points. Fonts are bundled through Fontsource (imported in each entry) because the
+ * Tauri CSP only allows same-origin resources.
+ *
+ * Layers, back to front:
+ *   canvas (midnight navy) → backdrop glow (deep indigo) → surface (cards) → elevated (menus,
+ *   popovers) → glass (shell chrome and overlays; the only layer that blurs what is behind it).
+ * Blur is reserved for a few large chrome surfaces so it stays cheap in WebView2.
  */
 @import "tailwindcss";
 
 @theme {
+  /* ── Typography ─────────────────────────────────────────────────────────── */
   --font-sans: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
 
-  /* Surfaces */
-  --color-canvas: #0b0d12;
-  --color-surface: #151923;
-  --color-elevated: #242b38;
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-strong: rgb(255 255 255 / 0.12);
+  /* Type scale (Tailwind's xs–2xl are kept; these fill the gaps at either end). */
+  --text-2xs: 0.6875rem; /* 11px: eyebrows, counters, kbd */
+  --text-2xs--line-height: 1rem;
+  --text-display: 1.75rem; /* 28px: hero numbers */
+  --text-display--line-height: 2.125rem;
+  --text-display--letter-spacing: -0.02em;
 
-  /* Text inks (contrast-checked against surface) */
-  --color-fg: #e7e9ef;
-  --color-muted: #9aa2b5;
-  --color-subtle: #6b7387;
+  /* ── Colour: surfaces ───────────────────────────────────────────────────── */
+  --color-canvas: #070b16; /* primary background: midnight navy */
+  --color-backdrop: #0e1433; /* secondary background: deep indigo (glows, gradients) */
+  --color-surface: #0f1628; /* cards */
+  --color-elevated: #1a2339; /* raised: menus, tooltips, hovered controls */
+  --color-glass: rgb(13 19 38 / 0.62); /* translucent navy for chrome and overlays */
+  --color-line: rgb(148 163 214 / 0.1);
+  --color-line-strong: rgb(148 163 214 / 0.18);
 
-  /* Accent & status */
-  --color-accent: #8b5cf6;
-  --color-accent-strong: #a78bfa;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
+  /* ── Colour: text (contrast-checked against surface) ────────────────────── */
+  --color-fg: #e8ecf6; /* soft white, 15.1:1 */
+  --color-muted: #94a0bd; /* muted blue-grey, 6.9:1 */
+  --color-subtle: #67728f; /* captions and meta only, 3.8:1 */
 
-  /* Agent identity (validated categorical palette, dark surface) */
+  /* ── Colour: accent and status ──────────────────────────────────────────── */
+  --color-accent: #2d6bf5; /* electric blue; white text on it is 4.7:1 */
+  --color-accent-strong: #79a6ff; /* accent ink for text and icons on dark surfaces */
+  --color-cyan: #22d3ee; /* secondary accent: highlights, live signals */
+  --color-success: #10b981; /* emerald */
+  --color-success-ink: #6ee7b7;
+  --color-warning: #f59e0b; /* amber */
+  --color-warning-ink: #fcd34d;
+  --color-error: #e5484d; /* muted red */
+  --color-error-ink: #f8a5a8;
+
+  /* Agent identity (validated categorical palette, dark surface). */
   --color-agent-claude: #db7a50;
   --color-agent-antigravity: #1aae9c;
   --color-agent-vscode: #6e8df2;
 
+  /* ── Shape, depth and motion ────────────────────────────────────────────── */
   --radius-card: 14px;
+  --radius-panel: 18px;
+
+  --shadow-card: inset 0 1px 0 0 rgb(255 255 255 / 0.04), 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-elevated: inset 0 1px 0 0 rgb(255 255 255 / 0.06), 0 18px 48px -12px rgb(0 0 0 / 0.7);
+  --shadow-glow: 0 0 0 1px rgb(45 107 245 / 0.35), 0 6px 20px -6px rgb(45 107 245 / 0.55);
+
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
   @keyframes pulse-soft {
@@ -66,13 +93,13 @@
   }
 
   ::selection {
-    background: rgb(139 92 246 / 0.35);
+    background: rgb(45 107 245 / 0.4);
   }
 
   /* Quiet, thin scrollbars that match the dark surfaces. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+    scrollbar-color: rgb(148 163 214 / 0.16) transparent;
   }
 
   :focus-visible {
@@ -91,10 +118,49 @@
   }
 }
 
+/* App background: midnight navy with two soft, static glows (no animation, no blur). */
+@utility app-backdrop {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(1200px 600px at 0% -10%, rgb(14 20 51 / 0.95), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(45 107 245 / 0.08), transparent 55%),
+    radial-gradient(700px 400px at 60% 110%, rgb(34 211 238 / 0.04), transparent 60%);
+}
+
+/* Glass chrome: translucent navy, subtle blur, a fine border and a top reflection. */
 @utility glass {
-  background: rgb(21 25 35 / 0.72);
-  backdrop-filter: blur(16px) saturate(140%);
+  background-color: var(--color-glass);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0));
+  backdrop-filter: blur(18px) saturate(150%);
   border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.05);
+}
+
+/* Denser glass for floating layers (dialogs, menus) so text behind never competes. */
+@utility glass-strong {
+  background-color: rgb(16 23 44 / 0.88);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0));
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Translucent card surface without blur: layered depth at no compositing cost. */
+@utility surface-card {
+  background-color: rgb(15 22 40 / 0.72);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), rgb(255 255 255 / 0));
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-card);
+}
+
+/* Section label above groups of content (sidebar groups, panel headings). */
+@utility text-eyebrow {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-subtle);
 }
 
 @utility tabular {

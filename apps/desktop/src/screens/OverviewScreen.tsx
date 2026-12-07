@@ -104,7 +104,7 @@ export function OverviewScreen({ snapshot, nowMs, navigate }: ScreenProps) {
               <CardDescription>Sessions that are running, idle or waiting on you</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate("agents")}>
-              Agent monitor <ArrowRight aria-hidden="true" />
+              Live Agents <ArrowRight aria-hidden="true" />
             </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -135,7 +135,7 @@ export function OverviewScreen({ snapshot, nowMs, navigate }: ScreenProps) {
               <CardDescription>Latest events from every agent</CardDescription>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate("timeline")}>
-              Timeline <ArrowRight aria-hidden="true" />
+              Activity <ArrowRight aria-hidden="true" />
             </Button>
           </CardHeader>
           <CardContent>

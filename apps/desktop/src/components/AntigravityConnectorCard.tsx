@@ -83,7 +83,7 @@ export function AntigravityConnectorView({
           <p className="text-sm text-muted">Available in the Monarch desktop app.</p>
         )}
         {state.status === "error" && (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-error-ink">
             Could not check the integration: {state.message}
           </p>
         )}
@@ -111,7 +111,7 @@ export function AntigravityConnectorView({
             {state.status === "ready" && state.actionError && (
               <p
                 role="alert"
-                className="rounded-lg border border-error/25 bg-error/[0.06] px-3 py-2 text-sm text-red-300"
+                className="rounded-lg border border-error/25 bg-error/[0.06] px-3 py-2 text-sm text-error-ink"
               >
                 {state.actionError}
               </p>

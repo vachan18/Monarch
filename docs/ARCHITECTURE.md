@@ -42,7 +42,7 @@ Monarch/
 │       │   │   └── live/           #   live source: /v1/ws protocol, state, connection
 │       │   ├── mocks/              #   preview data source (the only place with fake data)
 │       │   ├── widget/             #   floating widget window (widget.html) + state model
-│       │   ├── styles/theme.css    #   design tokens (dark-first)
+│       │   ├── styles/theme.css    #   design tokens, glass layers (dark-first)
 │       │   └── lib/, hooks/        #   typed settings client + sync hook, formatting
 │       └── src-tauri/              # Tauri 2 shell
 │           ├── build.rs            #   declares app commands -> generated permissions
