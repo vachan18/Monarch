@@ -18,7 +18,10 @@ export function DropdownMenuContent({
       <Menu.Content
         sideOffset={sideOffset}
         align={align}
-        className={cn("glass-strong z-50 min-w-52 rounded-xl p-1 text-fg", className)}
+        className={cn(
+          "glass-strong z-50 min-w-52 origin-(--radix-dropdown-menu-content-transform-origin) rounded-xl p-1 text-fg data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in",
+          className,
+        )}
         {...props}
       />
     </Menu.Portal>
@@ -33,7 +36,7 @@ export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof 
   return (
     <Menu.Item
       className={cn(
-        "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-muted outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-white/[0.06] data-[highlighted]:text-fg [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-muted transition-colors duration-100 outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-white/[0.06] data-[highlighted]:text-fg [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
       {...props}

@@ -100,7 +100,7 @@ export function StackedBarChart({ days, label, height = 200 }: StackedBarChartPr
                   {/* Hit target spans the full column height */}
                   <div
                     className={cn(
-                      "flex w-full max-w-11 flex-col-reverse gap-[2px] overflow-hidden rounded-t-[4px] transition-opacity duration-150",
+                      "flex w-full max-w-11 flex-col-reverse gap-[2px] overflow-hidden rounded-t-[4px] transition-[height,opacity] duration-500 ease-snappy",
                       active !== null && active !== index && "opacity-40",
                     )}
                     style={{ height: `${(total / max) * 100}%` }}

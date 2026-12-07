@@ -18,7 +18,7 @@ export function Tooltip({ label, side = "top", children }: TooltipProps) {
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 rounded-md border border-line-strong bg-elevated px-2 py-1 text-xs text-fg shadow-lg shadow-black/40"
+          className="z-50 origin-(--radix-tooltip-content-transform-origin) rounded-md border border-line-strong bg-elevated px-2 py-1 text-xs text-fg shadow-lg shadow-black/40 data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-fade-in"
         >
           {label}
         </TooltipPrimitive.Content>

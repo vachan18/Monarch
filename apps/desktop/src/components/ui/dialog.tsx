@@ -28,10 +28,10 @@ export function DialogContent({
 }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-canvas/60 backdrop-blur-[2px]" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-canvas/60 backdrop-blur-[2px] data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <DialogPrimitive.Content
         className={cn(
-          "glass-strong fixed top-[14vh] left-1/2 z-50 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 rounded-[var(--radius-panel)] p-5 text-fg focus:outline-none",
+          "glass-strong fixed top-[14vh] left-1/2 z-50 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 rounded-[var(--radius-panel)] p-5 text-fg focus:outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in",
           className,
         )}
         // Without a description, tell Radix there is none instead of warning in the console.
@@ -54,7 +54,7 @@ export function DialogContent({
         {showClose && (
           <DialogPrimitive.Close
             aria-label="Close"
-            className="absolute top-3.5 right-3.5 grid size-7 place-items-center rounded-md text-subtle transition-colors hover:bg-white/[0.06] hover:text-fg"
+            className="absolute top-3.5 right-3.5 grid size-7 place-items-center rounded-md text-subtle transition-[color,background-color,transform] duration-150 hover:bg-white/[0.06] hover:text-fg active:scale-90"
           >
             <X aria-hidden="true" className="size-4" />
           </DialogPrimitive.Close>

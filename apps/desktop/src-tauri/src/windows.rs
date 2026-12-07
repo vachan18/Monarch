@@ -3,8 +3,9 @@
 //! Both windows are created once at startup and then only shown or hidden, so the webviews and
 //! background services keep running while the user works in other apps.
 
+use serde::Serialize;
 use tauri::{
-    AppHandle, LogicalSize, Manager, PhysicalPosition, Runtime, WebviewUrl, WebviewWindow,
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Runtime, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, Window, WindowEvent,
 };
 
@@ -18,7 +19,7 @@ pub const WIDGET: &str = "widget";
 
 const WIDGET_WIDTH: f64 = 320.0;
 const WIDGET_COLLAPSED_HEIGHT: f64 = 64.0;
-const WIDGET_EXPANDED_HEIGHT: f64 = 280.0;
+const WIDGET_EXPANDED_HEIGHT: f64 = 380.0;
 /// Gap between the widget and the screen edge when it is placed automatically (logical px).
 const WIDGET_SCREEN_MARGIN: f64 = 16.0;
 
@@ -60,6 +61,38 @@ pub fn create_widget<R: Runtime>(
         window.show()?;
     }
     Ok(())
+}
+
+/// Event sent to the dashboard window only, asking it to open a session (see `show_session`).
+pub const DASHBOARD_NAVIGATE_EVENT: &str = "dashboard-navigate";
+
+/// Longest session key accepted from a webview. Keys are `<agent>:<agent session id>`.
+const MAX_SESSION_KEY_LEN: usize = 512;
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NavigateRequest<'a> {
+    session_id: &'a str,
+}
+
+/// A session key from a webview is only forwarded if it is a short, printable string. The
+/// dashboard looks it up among the sessions it knows; it is never used as a path or command.
+pub fn is_valid_session_key(key: &str) -> bool {
+    !key.is_empty() && key.len() <= MAX_SESSION_KEY_LEN && !key.chars().any(char::is_control)
+}
+
+/// Shows the dashboard on one session (the widget's attention action).
+pub fn show_session<R: Runtime>(app: &AppHandle<R>, session_id: &str) {
+    // Sent before showing: the dashboard webview stays loaded while hidden, so it navigates
+    // first and appears already on the session.
+    if let Err(error) = app.emit_to(
+        DASHBOARD,
+        DASHBOARD_NAVIGATE_EVENT,
+        NavigateRequest { session_id },
+    ) {
+        tracing::warn!(%error, "could not ask the dashboard to open a session");
+    }
+    show_dashboard(app);
 }
 
 /// Shows, restores and focuses the dashboard.
@@ -203,5 +236,24 @@ fn rect_from(area: &tauri::PhysicalRect<i32, u32>) -> Rect {
             width: area.size.width,
             height: area.size.height,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_valid_session_key;
+
+    #[test]
+    fn accepts_session_keys_built_by_the_dashboard() {
+        assert!(is_valid_session_key("claude_code:5f1c-22aa"));
+        assert!(is_valid_session_key("vscode:workspace/π"));
+    }
+
+    #[test]
+    fn rejects_empty_oversized_or_control_character_keys() {
+        assert!(!is_valid_session_key(""));
+        assert!(!is_valid_session_key(&"a".repeat(513)));
+        assert!(!is_valid_session_key("claude_code:abc\n"));
+        assert!(!is_valid_session_key("claude_code:\u{0}"));
     }
 }

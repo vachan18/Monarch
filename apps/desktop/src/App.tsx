@@ -41,7 +41,11 @@ export function App({
   notificationClient,
   insightsClient,
 }: AppProps) {
-  const { state, run } = useDesktopSettings();
+  const { state, run, client } = useDesktopSettings();
+  const onSessionRequest = useMemo(
+    () => (isDesktopRuntime() ? client.onNavigate : undefined),
+    [client],
+  );
   const onChange = useCallback(
     (key: SettingKey, value: boolean) => run((client) => SETTERS[key](client, value)),
     [run],
@@ -81,6 +85,7 @@ export function App({
             <InsightsProvider client={insights}>
               <AppShell
                 initialScreen={initialScreen}
+                onSessionRequest={onSessionRequest}
                 previewControls={previewControls}
                 settings={(params) => (
                   <SettingsScreen

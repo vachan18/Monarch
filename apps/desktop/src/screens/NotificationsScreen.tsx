@@ -283,6 +283,9 @@ function NotificationItem({
     <motion.li
       ref={itemRef}
       layout="position"
+      // The list's AnimatePresence skips the first render, so only new arrivals slide in.
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, height: 0 }}
       transition={{ duration: 0.18, ease: "easeOut" }}
       aria-current={focused ? "true" : undefined}

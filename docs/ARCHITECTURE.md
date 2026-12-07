@@ -107,7 +107,7 @@ Plugins: `tauri-plugin-single-instance` (registered first) forwards a second lau
 **Windows.** Both windows are created once and then only shown or hidden.
 
 - Dashboard (`main`): closing or minimizing it hides it to the tray. Tray left-click or "Open dashboard" restores and focuses it.
-- Widget (`widget`): undecorated, transparent, no taskbar entry, not resizable; 320×64 collapsed, 320×280 expanded. Always-on-top is a setting. Dragging uses `data-tauri-drag-region`. Its position is saved in physical pixels; on startup, show and expand it is re-validated against the current monitors' work areas (`placement.rs`): it stays on the monitor it overlaps most and is pulled fully on screen, or moves to the primary monitor's bottom-right corner if its monitor is gone.
+- Widget (`widget`): undecorated, transparent, no taskbar entry, not resizable; 320×64 collapsed, 320×380 expanded. Always-on-top is a setting. Dragging uses `data-tauri-drag-region`. Its position is saved in physical pixels; on startup, show and expand it is re-validated against the current monitors' work areas (`placement.rs`): it stays on the monitor it overlaps most and is pulled fully on screen, or moves to the primary monitor's bottom-right corner if its monitor is gone. The widget's attention action calls `show_dashboard` with a session key (`<agent>:<id>`); the backend accepts only a non-empty, printable key of at most 512 bytes, sends it to the dashboard window alone (`dashboard-navigate`) and shows the dashboard, which opens that session. An invalid key is ignored and the dashboard still opens.
 
 **State sync.** Tray and frontend commands call the same functions (`actions.rs`). Each change updates the settings, applies it to the windows, re-syncs the tray check marks and emits `settings-changed` to all windows.
 
@@ -249,7 +249,7 @@ Short records of decisions that shape the codebase. Add a new entry rather than 
 ### AD-8: App commands are access-controlled per window
 
 **Decision:** `build.rs` declares every app command through `AppManifest::commands`, which generates `allow-*` permissions and makes Tauri enforce capabilities for app commands. Each window has its own capability (`dashboard.json`, `widget.json`) listing only what it uses; `core:default` is not granted. Plugin commands are not granted to any window.
-**Why:** Least privilege: the widget can drag, expand, hide itself and open the dashboard, but cannot change other preferences or register autostart. A frontend test checks that every command the client calls is declared in `build.rs`.
+**Why:** Least privilege: the widget can drag, expand, hide itself and open the dashboard (optionally on one session), but cannot change other preferences or register autostart. A frontend test checks that every command the client calls is declared in `build.rs`.
 
 ### AD-9: The UI reads activity through a `DataSource`; preview data is isolated
 

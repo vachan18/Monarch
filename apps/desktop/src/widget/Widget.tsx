@@ -1,5 +1,5 @@
 import { MotionConfig } from "motion/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useData } from "../data/DataProvider";
 import { useDesktopSettings } from "../hooks/useDesktopSettings";
 import { useNow } from "../hooks/useNow";
@@ -11,6 +11,7 @@ export function Widget() {
   const { state: settings, run } = useDesktopSettings();
   const { state } = useData();
   const nowMs = useNow();
+  const model = useMemo(() => deriveWidgetModel(state, nowMs), [state, nowMs]);
   // In a plain browser (`pnpm dev`) there is no backend, so keep expand state locally.
   const [localExpanded, setLocalExpanded] = useState(false);
   const desktop = settings.status !== "unavailable";
@@ -28,7 +29,7 @@ export function Widget() {
     <MotionConfig reducedMotion="user">
       <WidgetView
         expanded={expanded}
-        model={deriveWidgetModel(state)}
+        model={model}
         nowMs={nowMs}
         error={error}
         onToggleExpanded={() =>
@@ -38,6 +39,7 @@ export function Widget() {
         }
         onHide={() => run((client) => client.setWidgetVisible(false))}
         onOpenDashboard={() => run((client) => client.showDashboard())}
+        onOpenSession={(sessionId) => run((client) => client.showDashboard(sessionId))}
       />
     </MotionConfig>
   );

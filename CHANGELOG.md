@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Floating widget, motion and interaction polish (Phase 8.5.4):
+  - **Widget:** the Monarch mark with a mode badge (working, waiting, offline, error), one indicator per agent (described for screen readers), and the current status line when compact. Expanded (320×380, was 320×280): an agent status strip, the request for input with the agent, project, reason and an **Open session** action, a recent failure (last 15 minutes) when nothing is waiting, active sessions that each open their session, the latest event and dashboard access. When several agents wait, the one waiting longest is shown first, with a count of the others. Everything comes from the same live activity stream. The widget never answers the agent.
+  - `show_dashboard` takes an optional session key. The backend validates it and sends it to the dashboard window only, which opens that session.
+  - **Motion:** dialogs, dropdown menus and tooltips animate in and out (CSS, driven by Radix state); screens enter with a short cascade; the sidebar's active rail slides between items; new notifications slide in; buttons respond to presses; the stacked activity chart animates height changes. Reduced motion is respected throughout.
+  - **Performance:** the always-visible widget uses no infinite animations. Its status dots are static, and only the attention badge pulses, three times, when a request arrives. Its model is memoized.
+
 - Core dashboard screens redesigned on the Phase 8.5.1 design system (Phase 8.5.2), all from the existing live data source:
   - **Overview:** a waiting-for-you strip; summary cards for active agents, running sessions, waiting sessions, tasks completed today and today's events; an agent overview; live (or latest) sessions; recent events; important unread notifications; project activity; and the recent summary (desktop app only).
   - **Live Agents:** a monitoring card per integration with connection state, a status line built only from reported facts ("Waiting for your input", "Running Edit", idle), active and waiting counts, last seen, the pending permission with a link to the session, and recent events. Values are marked "Last known" while the event service is offline.
