@@ -2,15 +2,7 @@ import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "rounded-[var(--radius-card)] border border-line bg-surface/80 shadow-[0_1px_0_0_rgb(255_255_255/0.03)_inset]",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <div className={cn("surface-card rounded-[var(--radius-card)]", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: ComponentProps<"div">) {

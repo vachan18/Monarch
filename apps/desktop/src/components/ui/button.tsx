@@ -4,15 +4,17 @@ import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-150 ease-snappy select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-accent text-white hover:bg-accent/90 active:bg-accent/80",
-        secondary: "border border-line bg-elevated text-fg hover:bg-elevated/70",
-        ghost: "text-muted hover:bg-white/5 hover:text-fg",
+        primary:
+          "bg-accent bg-linear-to-b from-white/12 to-transparent text-white shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18)] hover:shadow-glow active:bg-accent/85",
+        secondary:
+          "border border-line bg-elevated/80 text-fg hover:border-line-strong hover:bg-elevated",
+        ghost: "text-muted hover:bg-white/[0.06] hover:text-fg",
         outline: "border border-line-strong text-fg hover:bg-white/5",
-        danger: "bg-error/15 text-red-300 hover:bg-error/25",
+        danger: "bg-error/15 text-error-ink hover:bg-error/25",
       },
       size: {
         sm: "h-8 px-3 text-xs",

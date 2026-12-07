@@ -8,10 +8,11 @@ export const badgeVariants = cva(
     variants: {
       tone: {
         neutral: "border-line bg-white/[0.04] text-muted",
-        accent: "border-accent/25 bg-accent/10 text-accent-strong",
-        success: "border-success/25 bg-success/10 text-green-300",
-        warning: "border-warning/25 bg-warning/10 text-amber-300",
-        error: "border-error/25 bg-error/10 text-red-300",
+        accent: "border-accent/30 bg-accent/12 text-accent-strong",
+        cyan: "border-cyan/25 bg-cyan/10 text-cyan",
+        success: "border-success/25 bg-success/10 text-success-ink",
+        warning: "border-warning/25 bg-warning/10 text-warning-ink",
+        error: "border-error/25 bg-error/10 text-error-ink",
       },
     },
     defaultVariants: { tone: "neutral" },

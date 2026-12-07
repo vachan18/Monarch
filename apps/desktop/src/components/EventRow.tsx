@@ -30,9 +30,9 @@ const EVENT_ICON: Record<EventKind, LucideIcon> = {
 
 const SEVERITY: Record<Severity, string> = {
   info: "text-muted border-line bg-white/[0.03]",
-  success: "text-green-300 border-success/20 bg-success/[0.08]",
-  warning: "text-amber-300 border-warning/25 bg-warning/[0.08]",
-  error: "text-red-300 border-error/25 bg-error/[0.08]",
+  success: "text-success-ink border-success/20 bg-success/[0.08]",
+  warning: "text-warning-ink border-warning/25 bg-warning/[0.08]",
+  error: "text-error-ink border-error/25 bg-error/[0.08]",
 };
 
 interface EventRowProps {

@@ -129,7 +129,7 @@ export function DesktopSettingsBody({
       );
     case "error":
       return (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error-ink">
           Could not load settings: {state.message}
         </p>
       );
@@ -139,7 +139,7 @@ export function DesktopSettingsBody({
           {state.actionError && (
             <p
               role="alert"
-              className="mb-3 rounded-lg border border-error/25 bg-error/[0.06] px-3 py-2 text-sm text-red-300"
+              className="mb-3 rounded-lg border border-error/25 bg-error/[0.06] px-3 py-2 text-sm text-error-ink"
             >
               {state.actionError}
             </p>

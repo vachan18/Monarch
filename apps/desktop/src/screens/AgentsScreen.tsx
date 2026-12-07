@@ -33,9 +33,24 @@ const AGENT_OPTIONS = [
   ...AGENT_KINDS.map((agent) => ({ value: agent, label: AGENT_META[agent].short })),
 ] as const satisfies readonly { value: AgentFilter; label: string }[];
 
-export function AgentsScreen({ snapshot, nowMs, params }: ScreenProps) {
+const VARIANT = {
+  live: { title: "Live Agents", description: "Live sessions from every connected coding agent" },
+  sessions: {
+    title: "Sessions",
+    description: "Every recorded session, most recent activity first",
+  },
+} as const;
+
+interface AgentsScreenProps extends ScreenProps {
+  /** "live" opens on active sessions; "sessions" opens on the full session history. */
+  variant?: keyof typeof VARIANT;
+}
+
+export function AgentsScreen({ snapshot, nowMs, params, variant = "live" }: AgentsScreenProps) {
   const [agent, setAgent] = useState<AgentFilter>("all");
-  const [scope, setScope] = useState<Scope>(params.sessionId ? "all" : "active");
+  const [scope, setScope] = useState<Scope>(
+    variant === "sessions" || params.sessionId ? "all" : "active",
+  );
   const [selectedId, setSelectedId] = useState<string | undefined>(params.sessionId);
 
   const sessions = snapshot.sessions
@@ -55,8 +70,8 @@ export function AgentsScreen({ snapshot, nowMs, params }: ScreenProps) {
   return (
     <>
       <PageHeader
-        title="Agent monitor"
-        description="Live sessions from every connected coding agent"
+        title={VARIANT[variant].title}
+        description={VARIANT[variant].description}
         actions={
           <>
             <Segmented

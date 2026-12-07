@@ -289,7 +289,7 @@ function ApiKeyField({
             : `${meta.keyHint}. Consumer subscriptions do not include API access.`}
       </p>
       {error && (
-        <p role="alert" className="text-xs text-red-300">
+        <p role="alert" className="text-xs text-error-ink">
           {error}
         </p>
       )}

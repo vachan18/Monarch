@@ -65,7 +65,7 @@ export function NotificationSettingsCard({
             onChange={onChange}
           />
         ) : state.status === "error" ? (
-          <p role="alert" className="text-sm text-red-300">
+          <p role="alert" className="text-sm text-error-ink">
             Could not load settings: {state.message}
           </p>
         ) : (
@@ -230,7 +230,7 @@ function PreferencesForm({
             <Play aria-hidden="true" /> Test critical alert
           </Button>
           {testError && (
-            <span role="alert" className="text-xs text-red-300">
+            <span role="alert" className="text-xs text-error-ink">
               {testError}
             </span>
           )}
@@ -678,7 +678,7 @@ function ElevenLabsSettings({
                 : "No key saved — announcements use the Windows voice until you add one."}
           </p>
           {keyError && (
-            <p role="alert" className="text-xs text-red-300">
+            <p role="alert" className="text-xs text-error-ink">
               {keyError}
             </p>
           )}
