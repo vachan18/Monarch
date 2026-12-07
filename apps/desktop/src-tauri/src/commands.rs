@@ -82,9 +82,18 @@ pub fn set_launch_on_startup(app: AppHandle, enabled: bool) -> CommandResult {
     Ok(actions::set_launch_on_startup(&app, enabled)?)
 }
 
+/// Shows the dashboard, on `session_id` when given (a session key such as
+/// `claude_code:<id>`). An invalid key is ignored and the dashboard still opens.
 #[tauri::command]
-pub fn show_dashboard(app: AppHandle) {
-    windows::show_dashboard(&app);
+pub fn show_dashboard(app: AppHandle, session_id: Option<String>) {
+    match session_id.as_deref() {
+        Some(key) if windows::is_valid_session_key(key) => windows::show_session(&app, key),
+        Some(_) => {
+            tracing::warn!("ignoring an invalid session key from a webview");
+            windows::show_dashboard(&app);
+        }
+        None => windows::show_dashboard(&app),
+    }
 }
 
 fn no_home_dir(agent: &'static str) -> CommandError {

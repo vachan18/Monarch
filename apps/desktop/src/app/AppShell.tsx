@@ -1,3 +1,4 @@
+import type { UnlistenFn } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { DisconnectedBanner, ErrorState, PageSkeleton } from "../components/StateViews";
@@ -39,9 +40,16 @@ interface AppShellProps {
   settings: (params: NavParams) => ReactNode;
   previewControls?: ReactNode;
   initialScreen?: Screen;
+  /** Desktop only: requests from the widget to open a session (`SettingsClient.onNavigate`). */
+  onSessionRequest?: (handler: (sessionId: string) => void) => Promise<UnlistenFn>;
 }
 
-export function AppShell({ settings, previewControls, initialScreen = "overview" }: AppShellProps) {
+export function AppShell({
+  settings,
+  previewControls,
+  initialScreen = "overview",
+  onSessionRequest,
+}: AppShellProps) {
   const { state, sourceKind, reload } = useData();
   const nowMs = useNow();
   const [route, setRoute] = useState<{ screen: Screen; params: NavParams }>({
@@ -59,22 +67,18 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
   const notificationClient = notifications.client;
   useEffect(() => {
     if (!notificationClient) return;
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    notificationClient
-      .onActivated((id) => navigate("notifications", { notificationId: String(id) }))
-      .then((stop) => {
-        if (disposed) stop();
-        else unlisten = stop;
-      })
-      .catch(() => {
-        // Without the listener a click still opens the dashboard; nothing else to do.
-      });
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
+    return subscribe(
+      notificationClient.onActivated((id) =>
+        navigate("notifications", { notificationId: String(id) }),
+      ),
+    );
   }, [notificationClient, navigate]);
+
+  // The widget's attention action opens the dashboard on the waiting session.
+  useEffect(() => {
+    if (!onSessionRequest) return;
+    return subscribe(onSessionRequest((sessionId) => navigate("sessions", { sessionId })));
+  }, [onSessionRequest, navigate]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -143,7 +147,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16, ease: "easeOut" }}
-                className="flex flex-col gap-6"
+                className="stagger-children flex flex-col gap-6"
               >
                 {route.screen === "settings" ? (
                   settings(route.params)
@@ -171,6 +175,26 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
       <QuickNav open={quickNavOpen} onOpenChange={setQuickNavOpen} onNavigate={navigate} />
     </div>
   );
+}
+
+/**
+ * Effect cleanup for an async Tauri listener: unsubscribes even when the effect is torn down
+ * before the listener is registered. A listener that fails to register only loses the
+ * navigation; the window itself is still shown by the backend.
+ */
+function subscribe(pending: Promise<UnlistenFn>): () => void {
+  let disposed = false;
+  let unlisten: UnlistenFn | undefined;
+  pending
+    .then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    })
+    .catch(() => {});
+  return () => {
+    disposed = true;
+    unlisten?.();
+  };
 }
 
 function ActiveScreen({

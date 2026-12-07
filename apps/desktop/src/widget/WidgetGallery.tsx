@@ -5,6 +5,8 @@ import { deriveWidgetModel, type WidgetModel } from "./model";
 import { WidgetView } from "./WidgetView";
 
 const noop = () => {};
+/** Window sizes from `src-tauri/src/windows.rs` (logical px). */
+const EXPANDED_HEIGHT = 380;
 
 /**
  * Renders the widget's three visual states at their real window sizes, from the current
@@ -13,11 +15,11 @@ const noop = () => {};
 export function WidgetGallery() {
   const { state } = useData();
   const nowMs = useNow();
-  const model = deriveWidgetModel(state);
+  const model = deriveWidgetModel(state, nowMs);
   // Show "attention" and "working" variants even when only one applies right now.
   const calm: WidgetModel =
     model.mode === "attention" && model.attention
-      ? deriveWidgetModel(withoutAttention(state))
+      ? deriveWidgetModel(withoutAttention(state), nowMs)
       : model;
 
   return (
@@ -31,9 +33,10 @@ export function WidgetGallery() {
           onToggleExpanded={noop}
           onHide={noop}
           onOpenDashboard={noop}
+          onOpenSession={noop}
         />
       </Frame>
-      <Frame label="Expanded" height={280}>
+      <Frame label="Expanded" height={EXPANDED_HEIGHT}>
         <WidgetView
           expanded
           model={calm}
@@ -42,10 +45,11 @@ export function WidgetGallery() {
           onToggleExpanded={noop}
           onHide={noop}
           onOpenDashboard={noop}
+          onOpenSession={noop}
         />
       </Frame>
       {model.mode === "attention" && (
-        <Frame label="Attention required" height={280}>
+        <Frame label="Attention required" height={EXPANDED_HEIGHT}>
           <WidgetView
             expanded
             model={model}
@@ -54,6 +58,7 @@ export function WidgetGallery() {
             onToggleExpanded={noop}
             onHide={noop}
             onOpenDashboard={noop}
+            onOpenSession={noop}
           />
         </Frame>
       )}

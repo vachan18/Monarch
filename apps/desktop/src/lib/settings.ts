@@ -17,6 +17,9 @@ export interface DesktopSettings {
 /** Event emitted by the backend after any settings change (tray, dashboard or widget). */
 export const SETTINGS_CHANGED_EVENT = "settings-changed";
 
+/** Sent to the dashboard only, asking it to open a session (`DASHBOARD_NAVIGATE_EVENT`). */
+export const DASHBOARD_NAVIGATE_EVENT = "dashboard-navigate";
+
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 type Listen = <T>(event: string, handler: (event: { payload: T }) => void) => Promise<UnlistenFn>;
 
@@ -29,8 +32,11 @@ export interface SettingsClient {
   setLaunchOnStartup(enabled: boolean): Promise<DesktopSettings>;
   setNotificationPreferences(preferences: NotificationPreferences): Promise<DesktopSettings>;
   setInsightPreferences(preferences: InsightPreferences): Promise<DesktopSettings>;
-  showDashboard(): Promise<void>;
+  /** Shows the dashboard; on the session with this key (`agent:id`) when given. */
+  showDashboard(sessionId?: string): Promise<void>;
   onChange(handler: (settings: DesktopSettings) => void): Promise<UnlistenFn>;
+  /** Dashboard only: the widget asked to open a session. */
+  onNavigate(handler: (sessionId: string) => void): Promise<UnlistenFn>;
 }
 
 /**
@@ -51,9 +57,14 @@ export function createSettingsClient(
     setNotificationPreferences: (preferences) =>
       invoke("set_notification_preferences", { preferences }),
     setInsightPreferences: (preferences) => invoke("set_insight_preferences", { preferences }),
-    showDashboard: () => invoke("show_dashboard"),
+    showDashboard: (sessionId) =>
+      sessionId === undefined ? invoke("show_dashboard") : invoke("show_dashboard", { sessionId }),
     onChange: (handler) =>
       listen<DesktopSettings>(SETTINGS_CHANGED_EVENT, (event) => handler(event.payload)),
+    onNavigate: (handler) =>
+      listen<{ sessionId: string }>(DASHBOARD_NAVIGATE_EVENT, (event) =>
+        handler(event.payload.sessionId),
+      ),
   };
 }
 
