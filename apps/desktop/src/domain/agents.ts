@@ -9,6 +9,10 @@ export interface AgentMeta {
   text: string;
   bg: string;
   fill: string;
+  /** Identity treatment for monitoring cards: hairline border, top glow and dot. */
+  border: string;
+  glow: string;
+  dot: string;
 }
 
 export const AGENT_META: Record<AgentKind, AgentMeta> = {
@@ -19,6 +23,9 @@ export const AGENT_META: Record<AgentKind, AgentMeta> = {
     text: "text-agent-claude",
     bg: "bg-agent-claude/12",
     fill: "fill-agent-claude",
+    border: "border-agent-claude/25",
+    glow: "from-agent-claude/[0.12]",
+    dot: "bg-agent-claude",
   },
   antigravity: {
     label: "Antigravity",
@@ -27,6 +34,9 @@ export const AGENT_META: Record<AgentKind, AgentMeta> = {
     text: "text-agent-antigravity",
     bg: "bg-agent-antigravity/12",
     fill: "fill-agent-antigravity",
+    border: "border-agent-antigravity/25",
+    glow: "from-agent-antigravity/[0.12]",
+    dot: "bg-agent-antigravity",
   },
   vscode: {
     label: "VS Code",
@@ -35,6 +45,9 @@ export const AGENT_META: Record<AgentKind, AgentMeta> = {
     text: "text-agent-vscode",
     bg: "bg-agent-vscode/12",
     fill: "fill-agent-vscode",
+    border: "border-agent-vscode/25",
+    glow: "from-agent-vscode/[0.12]",
+    dot: "bg-agent-vscode",
   },
 };
 

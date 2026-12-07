@@ -10,7 +10,8 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { AGENT_META, EVENT_LABEL } from "../domain/agents";
+import { AGENT_META } from "../domain/agents";
+import { eventLabel } from "../domain/events";
 import type { ActivityEvent, EventKind, Severity } from "../domain/types";
 import { formatClock, formatRelative } from "../lib/format";
 import { cn } from "../lib/utils";
@@ -42,6 +43,11 @@ interface EventRowProps {
   /** Show the connecting rail used in the timeline. */
   rail?: boolean;
   compact?: boolean;
+  /** Timeline layout: clock time in a leading column instead of at the end. */
+  leadingTime?: boolean;
+  /** Session reference; with `onOpenSession` it becomes a link to that session. */
+  sessionLabel?: string;
+  onOpenSession?: (sessionId: string) => void;
 }
 
 export function EventRow({
@@ -50,25 +56,43 @@ export function EventRow({
   projectName,
   rail = false,
   compact = false,
+  leadingTime = false,
+  sessionLabel,
+  onOpenSession,
 }: EventRowProps) {
   const Icon = EVENT_ICON[event.kind];
   const agent = AGENT_META[event.agent];
+  const time = (
+    <time
+      dateTime={new Date(event.occurredAtMs).toISOString()}
+      title={new Date(event.occurredAtMs).toLocaleString()}
+      className={cn(
+        "shrink-0 text-xs text-subtle tabular",
+        leadingTime ? "w-16 pt-1 font-mono text-2xs leading-5 whitespace-nowrap" : "pt-0.5",
+      )}
+    >
+      {compact ? formatRelative(event.occurredAtMs, nowMs) : formatClock(event.occurredAtMs)}
+    </time>
+  );
   return (
     <li className={cn("group relative flex gap-3", compact ? "py-2" : "py-2.5")}>
-      {rail && (
+      {leadingTime && time}
+      <span className="relative flex shrink-0 flex-col items-center">
         <span
           aria-hidden="true"
-          className="absolute top-9 bottom-[-10px] left-[13px] w-px bg-line group-last:hidden"
-        />
-      )}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-7 shrink-0 place-items-center rounded-lg border [&_svg]:size-3.5",
-          SEVERITY[event.severity],
+          className={cn(
+            "grid size-7 place-items-center rounded-lg border [&_svg]:size-3.5",
+            SEVERITY[event.severity],
+          )}
+        >
+          <Icon />
+        </span>
+        {rail && (
+          <span
+            aria-hidden="true"
+            className="absolute top-8 bottom-[-14px] left-1/2 w-px -translate-x-1/2 bg-line-strong group-last:hidden"
+          />
         )}
-      >
-        <Icon />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-fg">
@@ -88,16 +112,26 @@ export function EventRow({
             </>
           )}
           <span aria-hidden="true">·</span>
-          <span>{EVENT_LABEL[event.kind]}</span>
+          <span>{eventLabel(event)}</span>
+          {sessionLabel && (
+            <>
+              <span aria-hidden="true">·</span>
+              {onOpenSession ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenSession(event.sessionId)}
+                  className="max-w-64 truncate rounded text-accent-strong underline-offset-2 hover:underline"
+                >
+                  {sessionLabel}
+                </button>
+              ) : (
+                <span className="max-w-64 truncate">{sessionLabel}</span>
+              )}
+            </>
+          )}
         </p>
       </div>
-      <time
-        dateTime={new Date(event.occurredAtMs).toISOString()}
-        title={new Date(event.occurredAtMs).toLocaleString()}
-        className="shrink-0 pt-0.5 text-xs text-subtle tabular"
-      >
-        {compact ? formatRelative(event.occurredAtMs, nowMs) : formatClock(event.occurredAtMs)}
-      </time>
+      {!leadingTime && time}
     </li>
   );
 }

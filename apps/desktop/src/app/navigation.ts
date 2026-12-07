@@ -10,6 +10,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import type { AgentKind } from "../domain/types";
 
 /** Screens in navigation order; Ctrl/⌘ + 1…9 follows this order. */
 export const SCREENS = [
@@ -65,6 +66,8 @@ export function shortcutLabel(screen: Screen): string {
 /** Optional context passed when navigating, e.g. "open this session". */
 export interface NavParams {
   sessionId?: string;
+  /** Narrows Sessions to one agent (e.g. from a Live Agents card). */
+  agent?: AgentKind;
   projectId?: string;
   /** Highlights one entry on the Notifications screen (e.g. after a notification click). */
   notificationId?: string;
