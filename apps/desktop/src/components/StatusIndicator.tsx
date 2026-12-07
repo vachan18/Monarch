@@ -62,6 +62,10 @@ const CONNECTION: Record<
   not_configured: { label: "Not set up", tone: "neutral" },
 };
 
+export function connectionLabel(status: ConnectionStatus): string {
+  return CONNECTION[status].label;
+}
+
 export function ConnectionBadge({ status }: { status: ConnectionStatus }) {
   const { label, tone } = CONNECTION[status];
   return (

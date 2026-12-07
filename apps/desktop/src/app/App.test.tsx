@@ -22,7 +22,7 @@ describe("dashboard app", () => {
     await heading("Overview");
     expect(screen.getByText("Preview data")).toBeTruthy();
     expect(await screen.findByText("Broadcast session updates over WebSocket")).toBeTruthy();
-    expect(screen.getByText(/Claude Code needs your input/)).toBeTruthy();
+    expect(screen.getByText(/Claude Code needs your input · payments-api/)).toBeTruthy();
   });
 
   it("navigates with the sidebar and marks the current page", async () => {
@@ -38,16 +38,97 @@ describe("dashboard app", () => {
     ).toBe("page");
   });
 
-  it("opens Sessions on the full session history", async () => {
+  it("shows a monitoring card per integration on Live Agents", async () => {
+    const user = renderApp("live", "agents");
+    await heading("Live Agents");
+    for (const name of ["Claude Code", "Antigravity", "VS Code"]) {
+      expect(screen.getByRole("region", { name: `${name} monitor` })).toBeTruthy();
+    }
+    const claude = screen.getByRole("region", { name: "Claude Code monitor" });
+    expect(within(claude).getByText("Waiting for your input")).toBeTruthy();
+    await user.click(within(claude).getByRole("button", { name: "Open session" }));
+    await heading("Sessions");
+    expect(screen.getByRole("region", { name: /Make refund endpoint idempotent/ })).toBeTruthy();
+  });
+
+  it("opens Sessions filtered to one agent from its card", async () => {
+    const user = renderApp("live", "agents");
+    await heading("Live Agents");
+    const vscode = screen.getByRole("region", { name: "VS Code monitor" });
+    await user.click(within(vscode).getByRole("button", { name: /View sessions/ }));
+    await heading("Sessions");
+    expect((screen.getByLabelText("Agent") as HTMLSelectElement).value).toBe("vscode");
+    expect(screen.queryByText("Make refund endpoint idempotent")).toBeNull();
+  });
+
+  it("filters, searches and selects sessions", async () => {
+    const user = renderApp("live", "sessions");
+    await heading("Sessions");
+    expect(screen.getByRole("region", { name: "Active sessions" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "History sessions" })).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "Ended" }));
+    expect(screen.queryByRole("region", { name: "Active sessions" })).toBeNull();
+    expect(screen.queryByText("Broadcast session updates over WebSocket")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Migrate search index to Pagefind/ }));
+    expect(
+      screen.getByRole("region", { name: "Session details: Migrate search index to Pagefind" }),
+    ).toBeTruthy();
+    await user.type(screen.getByRole("searchbox", { name: "Search sessions" }), "zzz-no-match");
+    expect(screen.getByText("No sessions match these filters")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText("Broadcast session updates over WebSocket")).toBeTruthy();
+  });
+
+  it("opens a session's events in Activity and links back", async () => {
+    const user = renderApp("live", "sessions");
+    await heading("Sessions");
+    await user.click(
+      screen.getByRole("button", { name: /Broadcast session updates over WebSocket/ }),
+    );
+    await user.click(screen.getByRole("button", { name: /Open in Activity/ }));
+    await heading("Activity");
+    // Filtered to that session: every row links back to it.
+    const links = screen.getAllByRole("button", {
+      name: "Broadcast session updates over WebSocket",
+    });
+    expect(links.length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Show all sessions" }));
+    expect(
+      screen.getAllByRole("button", { name: "Make refund endpoint idempotent" }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("filters Activity by event category", async () => {
+    const user = renderApp("live", "timeline");
+    await heading("Activity");
+    const total = screen.getByText(/of \d+ events/).textContent;
+    await user.click(screen.getByRole("radio", { name: /^Waiting & permissions/ }));
+    expect(screen.getByText(/of \d+ events/).textContent).not.toBe(total);
+    expect(screen.getAllByText("Permission required").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Tool started")).toBeNull();
+  });
+
+  it("opens a project's sessions from its card", async () => {
+    const user = renderApp("live", "projects");
+    await heading("Projects");
+    const docs = screen.getByRole("region", { name: "docs-site" });
+    await user.click(within(docs).getByRole("button", { name: /Sessions/ }));
+    await heading("Sessions");
+    expect((screen.getByLabelText("Project") as HTMLSelectElement).value).toBe("p-docs");
+    expect(screen.queryByText("Make refund endpoint idempotent")).toBeNull();
+  });
+
+  it("shows agents, notifications and projects on the overview", async () => {
     const user = renderApp();
     await heading("Overview");
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    await user.click(within(nav).getByRole("button", { name: /^Live Agents/ }));
+    expect(
+      screen.getByRole("button", { name: /Claude Code: Waiting for your input/ }),
+    ).toBeTruthy();
+    expect(screen.getByText("Important notifications")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Claude Code needs your input/ })).toBeTruthy();
+    expect(screen.getByText("Available in the desktop app")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Antigravity: .*Open Live Agents/ }));
     await heading("Live Agents");
-    expect(screen.getByRole("radio", { name: "Active" }).getAttribute("aria-checked")).toBe("true");
-    await user.click(within(nav).getByRole("button", { name: /^Sessions/ }));
-    await heading("Sessions");
-    expect(screen.getByRole("radio", { name: "All" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("jumps to a page with Ctrl+K quick navigation", async () => {
@@ -112,11 +193,11 @@ describe("dashboard app", () => {
     expect(screen.getByText(/of \d+ events/).textContent).toBe(total);
   });
 
-  it("opens a session from the overview in the agent monitor", async () => {
+  it("opens a session from the overview in Sessions", async () => {
     const user = renderApp();
     await heading("Overview");
     await user.click(screen.getByRole("button", { name: "View session" }));
-    await heading("Live Agents");
+    await heading("Sessions");
     expect(screen.getByRole("region", { name: /Make refund endpoint idempotent/ })).toBeTruthy();
     expect(screen.getByText(/never approves actions on your behalf/)).toBeTruthy();
   });
@@ -148,6 +229,24 @@ describe("dashboard app", () => {
   ])("renders the %s state", async (scenario, text) => {
     renderApp(scenario);
     expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it.each<[Screen, string, string]>([
+    ["agents", "Live Agents", "No live sessions"],
+    ["sessions", "Sessions", "No sessions yet"],
+    ["projects", "Projects", "No projects yet"],
+    ["timeline", "Activity", "No activity yet"],
+  ])("shows the empty state on %s", async (initial, title, text) => {
+    renderApp("empty", initial);
+    await heading(title);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it("marks agent values as last known while the service is offline", async () => {
+    renderApp("disconnected", "agents");
+    await heading("Live Agents");
+    expect(screen.getByText("Disconnected from the Monarch event service")).toBeTruthy();
+    expect(screen.getAllByText("Last known")).toHaveLength(3);
   });
 
   it("shows a loading skeleton while data loads", () => {

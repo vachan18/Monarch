@@ -128,7 +128,7 @@ export function NotificationsScreen({ nowMs, navigate, params }: ScreenProps) {
                   }}
                   onView={() => {
                     center.markRead(n.id);
-                    navigate("agents", { sessionId: n.sessionId });
+                    navigate("sessions", { sessionId: n.sessionId });
                   }}
                   onMarkRead={() => center.markRead(n.id, !n.read)}
                   onDismiss={() => center.dismiss(n.id)}

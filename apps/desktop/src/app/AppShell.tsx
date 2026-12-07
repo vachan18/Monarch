@@ -13,6 +13,7 @@ import { InsightsScreen } from "../screens/InsightsScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { OverviewScreen } from "../screens/OverviewScreen";
 import { ProjectsScreen } from "../screens/ProjectsScreen";
+import { SessionsScreen } from "../screens/SessionsScreen";
 import { TimelineScreen } from "../screens/TimelineScreen";
 import {
   isQuickNavShortcut,
@@ -180,11 +181,22 @@ function ActiveScreen({
     case "overview":
       return <OverviewScreen {...props} />;
     case "agents":
-      return <AgentsScreen {...props} variant="live" />;
+      return <AgentsScreen {...props} />;
     case "sessions":
-      return <AgentsScreen {...props} variant="sessions" />;
+      // Keyed so a link to a session, agent or project re-applies even when Sessions is open.
+      return (
+        <SessionsScreen
+          key={[props.params.sessionId, props.params.agent, props.params.projectId].join("|")}
+          {...props}
+        />
+      );
     case "timeline":
-      return <TimelineScreen {...props} />;
+      return (
+        <TimelineScreen
+          key={[props.params.sessionId, props.params.projectId].join("|")}
+          {...props}
+        />
+      );
     case "projects":
       return <ProjectsScreen {...props} />;
     case "analytics":
