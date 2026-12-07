@@ -165,6 +165,7 @@ describe("dashboard app", () => {
     expect(await screen.findByRole("menu")).toBeTruthy();
     await user.click(screen.getByRole("menuitem", { name: "Manage integrations" }));
     await heading("Settings");
+    expect(await screen.findByRole("heading", { level: 2, name: "Integrations" })).toBeTruthy();
   });
 
   it("supports Ctrl+number shortcuts", async () => {
@@ -218,7 +219,7 @@ describe("dashboard app", () => {
     expect(screen.getByText("2 unread")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Mark all read/ }));
     expect(screen.getByText("You’re all caught up")).toBeTruthy();
-    await user.click(screen.getByRole("radio", { name: "Unread" }));
+    await user.click(screen.getByRole("radio", { name: /^Unread/ }));
     expect(screen.getByText("No unread notifications")).toBeTruthy();
   });
 
@@ -259,16 +260,42 @@ describe("dashboard app", () => {
     await heading("Settings");
     // Outside the desktop runtime the backend-backed switches are unavailable.
     expect(screen.getByText("Settings are available in the Monarch desktop app.")).toBeTruthy();
-    expect(screen.getByText("Alerts, sound & voice")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Settings sections" })).toBeTruthy();
   });
 
-  it("explains that alert and AI settings need the desktop app", async () => {
-    renderApp("live", "settings");
+  it("navigates settings sections and explains desktop-only settings", async () => {
+    const user = renderApp("live", "settings");
     await heading("Settings");
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    expect(within(nav).getByRole("button", { name: "General" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    const open = async (name: string) => {
+      await user.click(within(nav).getByRole("button", { name }));
+      await screen.findByRole("heading", { level: 2, name });
+    };
+    await open("Notifications");
     expect(
-      screen.getByText("Alert settings are available in the Monarch desktop app."),
+      await screen.findByText("Alert settings are available in the Monarch desktop app."),
     ).toBeTruthy();
-    expect(screen.getByText("AI summaries are available in the Monarch desktop app.")).toBeTruthy();
+    await open("Sound & voice");
+    expect(
+      await screen.findByText("Alert settings are available in the Monarch desktop app."),
+    ).toBeTruthy();
+    await open("AI providers");
+    expect(
+      await screen.findByText("AI summaries are available in the Monarch desktop app."),
+    ).toBeTruthy();
+    await open("Privacy & security");
+    expect(
+      await screen.findByText("Credentials are managed in the Monarch desktop app."),
+    ).toBeTruthy();
+    await open("Appearance");
+    expect(await screen.findByText("Planned")).toBeTruthy();
+    await open("Integrations");
+    expect(
+      await screen.findByText("Installed separately as the Monarch Connector extension"),
+    ).toBeTruthy();
   });
 
   it("shows real insights only in the desktop app", async () => {
@@ -278,8 +305,9 @@ describe("dashboard app", () => {
   });
 
   it("previews all three widget states in settings", async () => {
-    renderApp("live", "settings");
+    const user = renderApp("live", "settings");
     await heading("Settings");
+    await user.click(screen.getByRole("button", { name: "Floating widget" }));
     expect(await screen.findByText("Attention required")).toBeTruthy();
     expect(screen.getByText("Compact")).toBeTruthy();
     expect(screen.getByText("Expanded")).toBeTruthy();

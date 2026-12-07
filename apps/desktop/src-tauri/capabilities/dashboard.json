@@ -1,13 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "dashboard",
-  "description": "Dashboard window: read settings, listen for changes, change preferences, manage notification history, read analytics and summaries, manage AI keys and turn agent integrations on or off, and open the live activity stream. No window, shell, filesystem or other plugin permissions.",
+  "description": "Dashboard window: read settings, change widget visibility, size and stacking, listen for changes, change preferences, manage notification history, read analytics and summaries, manage AI keys and turn agent integrations on or off, and open the live activity stream. No window, shell, filesystem or other plugin permissions.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "allow-get-settings",
     "allow-set-widget-visible",
+    "allow-set-widget-expanded",
     "allow-set-widget-always-on-top",
     "allow-set-notifications-enabled",
     "allow-set-launch-on-startup",

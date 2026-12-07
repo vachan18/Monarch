@@ -166,15 +166,74 @@ export function unreadCount(snapshot: Snapshot): number {
   return snapshot.notifications.filter((n) => !n.read).length;
 }
 
-export type NotificationView = "all" | "unread" | "attention";
+/**
+ * Notification center filters. `attention`: permission or input requests; `completed`: agent
+ * completions and successes; `failed`: errors and failures; `important`: high or critical
+ * priority (any kind); `info`: informational updates.
+ */
+export const NOTIFICATION_VIEWS = [
+  "all",
+  "unread",
+  "attention",
+  "completed",
+  "failed",
+  "important",
+  "info",
+] as const;
+export type NotificationView = (typeof NOTIFICATION_VIEWS)[number];
+
+export function isImportant(n: AppNotification): boolean {
+  return n.priority === "high" || n.priority === "critical";
+}
+
+export function matchesNotificationView(n: AppNotification, view: NotificationView): boolean {
+  switch (view) {
+    case "all":
+      return true;
+    case "unread":
+      return !n.read;
+    case "important":
+      return isImportant(n);
+    default:
+      return n.kind === view;
+  }
+}
 
 export function filterNotifications(
   list: readonly AppNotification[],
   view: NotificationView,
 ): AppNotification[] {
   return list
-    .filter((n) => view === "all" || (view === "unread" ? !n.read : n.kind === "attention"))
+    .filter((n) => matchesNotificationView(n, view))
     .sort((a, b) => b.createdAtMs - a.createdAtMs);
+}
+
+/** Number of notifications in each view. */
+export function notificationCounts(
+  list: readonly AppNotification[],
+): Record<NotificationView, number> {
+  const counts = Object.fromEntries(NOTIFICATION_VIEWS.map((v) => [v, 0])) as Record<
+    NotificationView,
+    number
+  >;
+  for (const n of list) {
+    for (const view of NOTIFICATION_VIEWS) if (matchesNotificationView(n, view)) counts[view] += 1;
+  }
+  return counts;
+}
+
+/** Groups notifications (already sorted newest first) by local day, preserving order. */
+export function groupNotificationsByDay(
+  list: readonly AppNotification[],
+): { dayMs: number; items: AppNotification[] }[] {
+  const groups: { dayMs: number; items: AppNotification[] }[] = [];
+  for (const n of list) {
+    const dayMs = startOfDay(n.createdAtMs);
+    const last = groups.at(-1);
+    if (last && last.dayMs === dayMs) last.items.push(n);
+    else groups.push({ dayMs, items: [n] });
+  }
+  return groups;
 }
 
 /** Resolves project names; sessions the engine could not place in a project get a label. */

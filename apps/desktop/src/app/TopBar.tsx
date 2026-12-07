@@ -6,14 +6,14 @@ import { Kbd } from "../components/ui/kbd";
 import { Tooltip } from "../components/ui/tooltip";
 import type { DataState } from "../data/DataProvider";
 import { ConnectivityMenu } from "./ConnectivityMenu";
-import { navItem, type Screen } from "./navigation";
+import { navItem, type Navigate, type Screen } from "./navigation";
 
 interface TopBarProps {
   screen: Screen;
   state: DataState;
   preview: boolean;
   unread: number;
-  onNavigate: (screen: Screen) => void;
+  onNavigate: Navigate;
   onOpenQuickNav: () => void;
   /** Preview-only controls (scenario switcher), injected by the composition root. */
   previewControls?: ReactNode;
@@ -62,7 +62,10 @@ export function TopBar({
             Ctrl K
           </Kbd>
         </button>
-        <ConnectivityMenu state={state} onManage={() => onNavigate("settings")} />
+        <ConnectivityMenu
+          state={state}
+          onManage={() => onNavigate("settings", { settingsSection: "integrations" })}
+        />
         {previewControls}
         <Tooltip label="Notifications">
           <Button

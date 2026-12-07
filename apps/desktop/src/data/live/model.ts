@@ -173,6 +173,7 @@ function toSession(session: WireSession, permissionSummary: string | undefined):
   const status = sessionStatus(session);
   return {
     id: sessionKey(session.agent, session.sessionId),
+    sourceId: session.sessionId,
     agent: session.agent,
     projectId: session.projectId === undefined ? "" : String(session.projectId),
     // The engine has no session titles; the id prefix tells sessions of one project apart.

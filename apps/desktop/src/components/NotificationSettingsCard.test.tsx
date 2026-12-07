@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NotificationCenterProvider } from "../data/NotificationCenter";
 import type { NotificationPreferences, NotificationSystemStatus } from "../lib/notifications";
 import { DEFAULT_PREFERENCES, fakeNotificationClient } from "../test/fakeNotificationClient";
-import { NotificationSettingsCard } from "./NotificationSettingsCard";
+import { NotificationSettingsCard, SoundVoiceSettingsCard } from "./NotificationSettingsCard";
 import { DEFAULT_INSIGHT_PREFERENCES } from "../test/fakeInsightsClient";
 
 function renderCard(
@@ -17,22 +17,40 @@ function renderCard(
   const user = userEvent.setup();
   const view = render(
     <NotificationCenterProvider client={backend.client}>
-      <NotificationSettingsCard
-        state={{
-          status: "ready",
-          actionError: null,
-          settings: {
-            widgetVisible: true,
-            widgetAlwaysOnTop: true,
-            widgetExpanded: false,
-            notificationsEnabled: true,
-            launchOnStartup: false,
-            notifications: preferences,
-            insights: DEFAULT_INSIGHT_PREFERENCES,
-          },
-        }}
-        onChange={onChange}
-      />
+      <>
+        <NotificationSettingsCard
+          state={{
+            status: "ready",
+            actionError: null,
+            settings: {
+              widgetVisible: true,
+              widgetAlwaysOnTop: true,
+              widgetExpanded: false,
+              notificationsEnabled: true,
+              launchOnStartup: false,
+              notifications: preferences,
+              insights: DEFAULT_INSIGHT_PREFERENCES,
+            },
+          }}
+          onChange={onChange}
+        />
+        <SoundVoiceSettingsCard
+          state={{
+            status: "ready",
+            actionError: null,
+            settings: {
+              widgetVisible: true,
+              widgetAlwaysOnTop: true,
+              widgetExpanded: false,
+              notificationsEnabled: true,
+              launchOnStartup: false,
+              notifications: preferences,
+              insights: DEFAULT_INSIGHT_PREFERENCES,
+            },
+          }}
+          onChange={onChange}
+        />
+      </>
     </NotificationCenterProvider>,
   );
   return { backend, onChange, user, view };
@@ -41,7 +59,7 @@ function renderCard(
 const lastChange = (onChange: ReturnType<typeof vi.fn>) =>
   onChange.mock.calls.at(-1)?.[0] as NotificationPreferences;
 
-describe("alert settings", () => {
+describe("alert settings (notification rules and sound & voice)", () => {
   it("switches between voice, sound-only and silent", async () => {
     const { onChange, user } = renderCard();
     const style = screen.getByRole("radiogroup", { name: "Alert style" });
@@ -150,7 +168,10 @@ describe("alert settings", () => {
       notificationsEnabled: true,
       doNotDisturb: true,
     });
-    expect((await screen.findByRole("status")).textContent).toMatch(/Do not disturb is on/);
+    // Both cards explain it, since either may be the only one on screen.
+    const notes = await screen.findAllByRole("status");
+    expect(notes).toHaveLength(2);
+    for (const note of notes) expect(note.textContent).toMatch(/Do not disturb is on/);
   });
 
   it("says nothing when Windows allows alerts", async () => {

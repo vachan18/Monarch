@@ -36,7 +36,7 @@ export interface ScreenProps {
 
 interface AppShellProps {
   /** Settings render independently of activity data (they work even if loading fails). */
-  settings: ReactNode;
+  settings: (params: NavParams) => ReactNode;
   previewControls?: ReactNode;
   initialScreen?: Screen;
 }
@@ -146,7 +146,7 @@ export function AppShell({ settings, previewControls, initialScreen = "overview"
                 className="flex flex-col gap-6"
               >
                 {route.screen === "settings" ? (
-                  settings
+                  settings(route.params)
                 ) : route.screen === "insights" ? (
                   // Reads the backend directly, independent of the activity data source.
                   <InsightsScreen navigate={navigate} />

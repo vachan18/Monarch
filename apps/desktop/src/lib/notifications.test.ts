@@ -117,6 +117,7 @@ describe("notification helpers", () => {
       createdAtMs: 100,
       read: false,
       priority: "critical",
+      categoryLabel: "Permission or input required",
       workspace: "C:\\work",
     });
     const read = toAppNotification({ ...record, readAtMs: 200, category: "tests_failed" });
@@ -126,6 +127,7 @@ describe("notification helpers", () => {
     const unknown = toAppNotification({ ...record, category: "future", priority: "urgent" });
     expect(unknown.kind).toBe("info");
     expect(unknown.priority).toBeUndefined();
+    expect(unknown.categoryLabel).toBeUndefined();
   });
 
   it("applies priority overrides and stores defaults as no override", () => {

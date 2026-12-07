@@ -37,6 +37,8 @@ export interface Attention {
 
 export interface Session {
   id: string;
+  /** The agent's own session id, as the backend stores it (live event engine only). */
+  sourceId?: string;
   agent: AgentKind;
   projectId: string;
   title: string;
@@ -92,6 +94,8 @@ export interface AppNotification {
   read: boolean;
   /** Set for notifications raised by the desktop notification service. */
   priority?: "low" | "normal" | "high" | "critical";
+  /** What triggered it, e.g. "Build failed" (desktop notification service only). */
+  categoryLabel?: string;
   /** Workspace of the session that raised it, when known. */
   workspace?: string;
   /** Recent steps before the alert, built locally from recorded events (facts). */

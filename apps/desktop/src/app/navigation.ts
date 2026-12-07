@@ -71,6 +71,8 @@ export interface NavParams {
   projectId?: string;
   /** Highlights one entry on the Notifications screen (e.g. after a notification click). */
   notificationId?: string;
+  /** Opens Settings on one section (e.g. "integrations" from the connectivity menu). */
+  settingsSection?: string;
 }
 
 export type Navigate = (screen: Screen, params?: NavParams) => void;

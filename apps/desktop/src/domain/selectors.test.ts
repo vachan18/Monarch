@@ -6,6 +6,8 @@ import {
   agentSummaries,
   filterEvents,
   filterNotifications,
+  groupNotificationsByDay,
+  notificationCounts,
   filterSessions,
   groupByDay,
   importantNotifications,
@@ -94,6 +96,32 @@ describe("selectors", () => {
     ]);
     const all = filterNotifications(snapshot.notifications, "all").map((n) => n.createdAtMs);
     expect(all).toEqual([...all].sort((a, b) => b - a));
+  });
+
+  it("counts notification categories and groups them by day", () => {
+    const base = { title: "t", body: "b", read: false } as const;
+    const day = new Date(2026, 11, 7, 12).getTime();
+    const list = [
+      { ...base, id: "1", kind: "attention", priority: "critical", createdAtMs: day },
+      { ...base, id: "2", kind: "failed", priority: "high", createdAtMs: day - 1000, read: true },
+      { ...base, id: "3", kind: "completed", priority: "normal", createdAtMs: day - 86_400_000 },
+      { ...base, id: "4", kind: "info", createdAtMs: day - 2 * 86_400_000 },
+    ] satisfies Parameters<typeof notificationCounts>[0];
+    expect(notificationCounts(list)).toEqual({
+      all: 4,
+      unread: 3,
+      attention: 1,
+      completed: 1,
+      failed: 1,
+      important: 2,
+      info: 1,
+    });
+    expect(filterNotifications(list, "important").map((n) => n.id)).toEqual(["1", "2"]);
+    expect(groupNotificationsByDay(list).map((g) => g.items.map((n) => n.id))).toEqual([
+      ["1", "2"],
+      ["3"],
+      ["4"],
+    ]);
   });
 });
 

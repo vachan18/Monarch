@@ -78,7 +78,14 @@ describe("notification history (desktop backend)", () => {
       expect(within(list).queryByText("Claude Code finished its task")).toBeNull(),
     );
 
+    // Clearing asks first; cancelling keeps the history.
     await user.click(screen.getByRole("button", { name: "Clear" }));
+    let dialog = await screen.findByRole("dialog", { name: "Clear notification history?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(backend.client.clear).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    dialog = await screen.findByRole("dialog", { name: "Clear notification history?" });
+    await user.click(within(dialog).getByRole("button", { name: "Clear history" }));
     expect(backend.client.clear).toHaveBeenCalledOnce();
     expect(await screen.findByText("No notifications")).toBeTruthy();
   });
@@ -109,6 +116,45 @@ describe("notification history (desktop backend)", () => {
     const focused = list.querySelector('[aria-current="true"]');
     expect(focused?.textContent).toContain("Claude Code needs your approval");
     expect(within(list).getByText(/Switch to Claude Code to approve/)).toBeTruthy();
+  });
+
+  it("filters by category with counts and groups entries by day", async () => {
+    const backend = fakeNotificationClient([
+      permission,
+      completed,
+      record({ id: 4, category: "build_failed", priority: "high", title: "Build failed" }),
+      record({
+        id: 5,
+        category: "session_ended",
+        priority: "low",
+        title: "Session ended",
+        createdAtMs: Date.now() - 3 * 86_400_000,
+        readAtMs: 1,
+      }),
+    ]);
+    const user = renderLive(backend);
+    const list = await screen.findByRole("list", { name: "Notifications" });
+    expect(within(list).getByRole("heading", { name: "Today" })).toBeTruthy();
+    expect(within(list).getAllByRole("heading")).toHaveLength(2);
+    // Category label from the backend record (not repeated when it equals the title), and the
+    // priority for screen readers.
+    expect(within(list).getByText("Permission or input required")).toBeTruthy();
+    expect(within(list).getAllByText("Build failed")).toHaveLength(1);
+    expect(within(list).getByText("Priority: Low")).toBeTruthy();
+
+    const filters = screen.getByRole("radiogroup", { name: "Show" });
+    expect(within(filters).getByRole("radio", { name: "Errors, 1" })).toBeTruthy();
+    expect(within(filters).getByRole("radio", { name: "Important, 3" })).toBeTruthy();
+    await user.click(within(filters).getByRole("radio", { name: "Errors, 1" }));
+    // Removed entries animate out before leaving the DOM.
+    await waitFor(() =>
+      expect(within(list).queryByText("Claude Code needs your approval")).toBeNull(),
+    );
+    expect(within(list).getByText("Build failed")).toBeTruthy();
+    await user.click(within(filters).getByRole("radio", { name: "Needs input, 1" }));
+    expect(within(list).getByText("Claude Code needs your approval")).toBeTruthy();
+    await user.click(within(filters).getByRole("radio", { name: "Info, 1" }));
+    expect(within(list).getByText("Session ended")).toBeTruthy();
   });
 
   it("shows an error when the history cannot be loaded", async () => {
