@@ -20,6 +20,7 @@ const SETTERS: Record<SettingKey, Setter> = {
   widgetAlwaysOnTop: (client, value) => client.setWidgetAlwaysOnTop(value),
   notificationsEnabled: (client, value) => client.setNotificationsEnabled(value),
   launchOnStartup: (client, value) => client.setLaunchOnStartup(value),
+  widgetExpanded: (client, value) => client.setWidgetExpanded(value),
 };
 
 interface AppProps {
@@ -81,15 +82,17 @@ export function App({
               <AppShell
                 initialScreen={initialScreen}
                 previewControls={previewControls}
-                settings={
+                settings={(params) => (
                   <SettingsScreen
+                    key={params.settingsSection ?? ""}
+                    initialSection={params.settingsSection}
                     desktop={state}
                     onDesktopChange={onChange}
                     onNotificationPreferencesChange={onNotificationPreferencesChange}
                     onInsightPreferencesChange={onInsightPreferencesChange}
                     insightsClient={insights}
                   />
-                }
+                )}
               />
             </InsightsProvider>
           </NotificationCenterProvider>

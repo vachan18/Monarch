@@ -41,29 +41,29 @@ const STYLE_OPTIONS: { value: AlertStyle; label: string }[] = [
   { value: "silent", label: "Silent" },
 ];
 
-export function NotificationSettingsCard({
+/** Shared loading, error and desktop-only states for the alert preference cards. */
+function PreferencesCard({
+  title,
+  description,
   state,
-  onChange,
+  children,
 }: {
+  title: string;
+  description: string;
   state: SettingsState;
-  onChange: OnChange;
+  children: (preferences: NotificationPreferences) => ReactNode;
 }) {
-  const { client } = useNotificationCenter();
   return (
     <Card>
       <CardHeader>
         <div>
-          <CardTitle>Alerts, sound & voice</CardTitle>
-          <CardDescription>Choose which agent events interrupt you, and how</CardDescription>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
         </div>
       </CardHeader>
       <CardContent>
         {state.status === "ready" ? (
-          <PreferencesForm
-            preferences={state.settings.notifications}
-            client={client}
-            onChange={onChange}
-          />
+          children(state.settings.notifications)
         ) : state.status === "error" ? (
           <p role="alert" className="text-sm text-error-ink">
             Could not load settings: {state.message}
@@ -80,15 +80,57 @@ export function NotificationSettingsCard({
   );
 }
 
-function PreferencesForm({
-  preferences: p,
-  client,
+/** Which agent events reach the user: priorities, quiet hours and per-agent rules. */
+export function NotificationSettingsCard({
+  state,
   onChange,
 }: {
+  state: SettingsState;
+  onChange: OnChange;
+}) {
+  const { client } = useNotificationCenter();
+  return (
+    <PreferencesCard
+      title="Notification rules"
+      description="Which agent events interrupt you, and when"
+      state={state}
+    >
+      {(preferences) => (
+        <NotificationRulesForm preferences={preferences} client={client} onChange={onChange} />
+      )}
+    </PreferencesCard>
+  );
+}
+
+/** How alerts sound: alert style, sound, voice engine and voices. */
+export function SoundVoiceSettingsCard({
+  state,
+  onChange,
+}: {
+  state: SettingsState;
+  onChange: OnChange;
+}) {
+  const { client } = useNotificationCenter();
+  return (
+    <PreferencesCard
+      title="Audio alerts"
+      description="How alerts sound, and what is spoken"
+      state={state}
+    >
+      {(preferences) => (
+        <SoundVoiceForm preferences={preferences} client={client} onChange={onChange} />
+      )}
+    </PreferencesCard>
+  );
+}
+
+interface FormProps {
   preferences: NotificationPreferences;
   client: NotificationClient | null;
   onChange: OnChange;
-}) {
+}
+
+function NotificationRulesForm({ preferences: p, client, onChange }: FormProps) {
   const set = <K extends keyof NotificationPreferences>(
     key: K,
     value: NotificationPreferences[K],
@@ -98,24 +140,9 @@ function PreferencesForm({
     value: NotificationPreferences["quietHours"][K],
   ) => onChange({ ...p, quietHours: { ...p.quietHours, [key]: value } });
 
-  const [testError, setTestError] = useState<string | null>(null);
-  const test = (priority: Priority) => {
-    setTestError(null);
-    client?.test(priority).catch((error: unknown) => setTestError(errorMessage(error)));
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <SystemStatusNote client={client} />
-
-      <Segmented
-        label="Alert style"
-        value={p.alertStyle}
-        onChange={(value) => set("alertStyle", value)}
-        options={STYLE_OPTIONS}
-        className="self-start"
-      />
-
       <Section title="Delivery">
         <PrioritySetting
           label="Desktop notifications"
@@ -130,112 +157,6 @@ function PreferencesForm({
           onChange={(value) => set("historyMinPriority", value)}
         />
       </Section>
-
-      {p.alertStyle !== "silent" && (
-        <Section title="Sound">
-          <PrioritySetting
-            label="Play a sound for"
-            description="Permission requests have their own sound; other alerts use the notification sounds."
-            value={p.soundMinPriority}
-            onChange={(value) => set("soundMinPriority", value)}
-          />
-          <SettingRow label="Sound volume">
-            {(labelId) => (
-              <Slider
-                labelId={labelId}
-                value={p.soundVolume}
-                min={0}
-                max={100}
-                step={5}
-                format={(v) => `${v}%`}
-                onCommit={(value) => set("soundVolume", value)}
-              />
-            )}
-          </SettingRow>
-        </Section>
-      )}
-
-      {p.alertStyle === "voice" && (
-        <Section title="Voice">
-          <SettingRow
-            label="Speech engine"
-            description="ElevenLabs uses your own API key; the Windows voice works offline."
-          >
-            {() => (
-              <Segmented
-                label="Speech engine"
-                value={p.voiceProvider}
-                onChange={(value) => set("voiceProvider", value)}
-                options={[
-                  { value: "eleven_labs", label: "ElevenLabs" },
-                  { value: "windows", label: "Windows" },
-                ]}
-                className="shrink-0"
-              />
-            )}
-          </SettingRow>
-          {p.voiceProvider === "eleven_labs" && (
-            <ElevenLabsSettings
-              client={client}
-              voiceId={p.elevenlabsVoiceId}
-              onVoiceIdChange={(value) => set("elevenlabsVoiceId", value)}
-            />
-          )}
-          <VoiceSetting
-            client={client}
-            label={p.voiceProvider === "eleven_labs" ? "Fallback Windows voice" : "Voice"}
-            value={p.voiceName}
-            onChange={(v) => set("voiceName", v)}
-          />
-          <PrioritySetting
-            label="Speak alerts for"
-            value={p.voiceMinPriority}
-            onChange={(value) => set("voiceMinPriority", value)}
-          />
-          <SettingRow label="Voice volume">
-            {(labelId) => (
-              <Slider
-                labelId={labelId}
-                value={p.voiceVolume}
-                min={0}
-                max={100}
-                step={5}
-                format={(v) => `${v}%`}
-                onCommit={(value) => set("voiceVolume", value)}
-              />
-            )}
-          </SettingRow>
-          <SettingRow label="Speaking rate">
-            {(labelId) => (
-              <Slider
-                labelId={labelId}
-                value={p.voiceRate}
-                min={50}
-                max={200}
-                step={10}
-                format={(v) => `${(v / 100).toFixed(1)}×`}
-                onCommit={(value) => set("voiceRate", value)}
-              />
-            )}
-          </SettingRow>
-        </Section>
-      )}
-
-      {p.alertStyle !== "silent" && client && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => test("high")}>
-            <Play aria-hidden="true" /> Test alert
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => test("critical")}>
-            <Play aria-hidden="true" /> Test critical alert
-          </Button>
-          {testError && (
-            <span role="alert" className="text-xs text-error-ink">
-              {testError}
-            </span>
-          )}
-        </div>
-      )}
 
       <Section title="Quiet hours">
         <SettingRow
@@ -354,6 +275,145 @@ function PreferencesForm({
           </SettingList>
         </div>
       </details>
+    </div>
+  );
+}
+
+function SoundVoiceForm({ preferences: p, client, onChange }: FormProps) {
+  const set = <K extends keyof NotificationPreferences>(
+    key: K,
+    value: NotificationPreferences[K],
+  ) => onChange({ ...p, [key]: value });
+
+  const [testError, setTestError] = useState<string | null>(null);
+  const test = (priority: Priority) => {
+    setTestError(null);
+    client?.test(priority).catch((error: unknown) => setTestError(errorMessage(error)));
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <SystemStatusNote client={client} />
+
+      <Segmented
+        label="Alert style"
+        value={p.alertStyle}
+        onChange={(value) => set("alertStyle", value)}
+        options={STYLE_OPTIONS}
+        className="self-start"
+      />
+      {p.alertStyle !== "silent" && (
+        <Section title="Sound">
+          <PrioritySetting
+            label="Play a sound for"
+            description="Permission requests have their own sound; other alerts use the notification sounds."
+            value={p.soundMinPriority}
+            onChange={(value) => set("soundMinPriority", value)}
+          />
+          <SettingRow label="Sound volume">
+            {(labelId) => (
+              <Slider
+                labelId={labelId}
+                value={p.soundVolume}
+                min={0}
+                max={100}
+                step={5}
+                format={(v) => `${v}%`}
+                onCommit={(value) => set("soundVolume", value)}
+              />
+            )}
+          </SettingRow>
+        </Section>
+      )}
+
+      {p.alertStyle === "voice" && (
+        <Section title="Voice">
+          <SettingRow
+            label="Speech engine"
+            description="ElevenLabs uses your own API key; the Windows voice works offline."
+          >
+            {() => (
+              <Segmented
+                label="Speech engine"
+                value={p.voiceProvider}
+                onChange={(value) => set("voiceProvider", value)}
+                options={[
+                  { value: "eleven_labs", label: "ElevenLabs" },
+                  { value: "windows", label: "Windows" },
+                ]}
+                className="shrink-0"
+              />
+            )}
+          </SettingRow>
+          {p.voiceProvider === "eleven_labs" && (
+            <ElevenLabsSettings
+              client={client}
+              voiceId={p.elevenlabsVoiceId}
+              onVoiceIdChange={(value) => set("elevenlabsVoiceId", value)}
+            />
+          )}
+          <VoiceSetting
+            client={client}
+            label={p.voiceProvider === "eleven_labs" ? "Fallback Windows voice" : "Voice"}
+            value={p.voiceName}
+            onChange={(v) => set("voiceName", v)}
+          />
+          <PrioritySetting
+            label="Speak alerts for"
+            value={p.voiceMinPriority}
+            onChange={(value) => set("voiceMinPriority", value)}
+          />
+          <SettingRow label="Voice volume">
+            {(labelId) => (
+              <Slider
+                labelId={labelId}
+                value={p.voiceVolume}
+                min={0}
+                max={100}
+                step={5}
+                format={(v) => `${v}%`}
+                onCommit={(value) => set("voiceVolume", value)}
+              />
+            )}
+          </SettingRow>
+          <SettingRow label="Speaking rate">
+            {(labelId) => (
+              <Slider
+                labelId={labelId}
+                value={p.voiceRate}
+                min={50}
+                max={200}
+                step={10}
+                format={(v) => `${(v / 100).toFixed(1)}×`}
+                onCommit={(value) => set("voiceRate", value)}
+              />
+            )}
+          </SettingRow>
+        </Section>
+      )}
+
+      {p.alertStyle !== "silent" && client && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => test("high")}>
+            <Play aria-hidden="true" /> Test alert
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => test("critical")}>
+            <Play aria-hidden="true" /> Test critical alert
+          </Button>
+          {testError && (
+            <span role="alert" className="text-xs text-error-ink">
+              {testError}
+            </span>
+          )}
+        </div>
+      )}
+
+      {p.alertStyle === "silent" && (
+        <p className="text-sm text-muted">
+          Silent: Windows notifications still follow your notification rules, without sound or
+          speech.
+        </p>
+      )}
     </div>
   );
 }

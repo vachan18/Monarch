@@ -201,19 +201,8 @@ function AiSettings({
         <ShieldCheck aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         Never sent: source code, prompts, tool output or full file paths. Secrets, e-mail addresses
         and user names in paths are removed first. Identical requests are answered from a local
-        cache.
+        cache. Clear the cache and saved keys under Privacy &amp; security.
       </p>
-      <div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            client.clearCache().catch(() => {});
-          }}
-        >
-          Clear cached summaries
-        </Button>
-      </div>
     </>
   );
 }

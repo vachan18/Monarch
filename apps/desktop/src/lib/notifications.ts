@@ -216,6 +216,7 @@ export function toAppNotification(record: NotificationRecord): AppNotification {
     createdAtMs: record.createdAtMs,
     read: record.readAtMs !== undefined,
     priority: isPriority(record.priority) ? record.priority : undefined,
+    categoryLabel: category ? CATEGORY_META[category].label : undefined,
     workspace: record.workspace,
     observedContext: record.observedContext,
     aiContext: record.aiContext,

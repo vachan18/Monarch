@@ -43,6 +43,28 @@ export function formatDayHeading(dayMs: number, nowMs: number): string {
   return `${formatWeekday(dayMs)}, ${formatDate(dayMs)}`;
 }
 
+/** Local midnight of an ISO calendar day ("2026-12-02"), or NaN if it is not one. */
+export function isoDayToMs(day: string): number {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T00:00:00`).getTime() : Number.NaN;
+}
+
+/** "2026-12-02" → "Wed, Dec 2" in the user's locale; unknown input is returned unchanged. */
+export function formatDay(day: string): string {
+  const ms = isoDayToMs(day);
+  return Number.isNaN(ms) ? day : `${formatWeekday(ms)}, ${formatDate(ms)}`;
+}
+
+/** Full date and time for tooltips and `<time title>`. */
+export function formatDateTime(ms: number): string {
+  return new Date(ms).toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function startOfDay(ms: number): number {
   const date = new Date(ms);
   date.setHours(0, 0, 0, 0);

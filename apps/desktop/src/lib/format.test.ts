@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { basename, formatDayHeading, formatDuration, formatRelative, startOfDay } from "./format";
+import {
+  basename,
+  formatDay,
+  formatDayHeading,
+  formatDuration,
+  formatRelative,
+  isoDayToMs,
+  startOfDay,
+} from "./format";
 
 describe("format", () => {
+  it("reads ISO calendar days as local midnight", () => {
+    expect(isoDayToMs("2026-12-02")).toBe(new Date(2026, 11, 2).getTime());
+    expect(Number.isNaN(isoDayToMs("2026-12-02T10:00"))).toBe(true);
+    expect(formatDay("2026-12-02")).toMatch(/2/);
+    expect(formatDay("not-a-day")).toBe("not-a-day");
+  });
+
   const now = new Date(2026, 11, 1, 15, 0).getTime();
 
   it.each([
