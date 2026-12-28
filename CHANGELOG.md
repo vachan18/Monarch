@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Uninstalling Monarch now removes its hooks from Claude Code and Antigravity (global and workspace files) first, so they no longer call a deleted program. Updating keeps the integrations on. Monarch is packaged as an NSIS installer only; the MSI is no longer built.
 - Monarch no longer keeps using CPU while a session is running or waiting but nothing new happens. The status dots pulsed endlessly, even with the dashboard hidden in the tray; they now pulse three times when a session becomes live or changes status, then rest.
 
 ### Changed

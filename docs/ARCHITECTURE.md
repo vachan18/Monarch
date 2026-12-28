@@ -113,6 +113,12 @@ Plugins: `tauri-plugin-single-instance` (registered first) forwards a second lau
 
 **Lifetime and shutdown.** `ExitRequested` without an exit code (the last window closed) is prevented, so background services keep running. Tray "Exit" calls `app.exit(0)`; on `RunEvent::Exit` the notification service and its audio thread are stopped, the event engine is stopped (WebSocket clients closed, in-flight requests and queued events finished), the settings writer is stopped, pending settings are flushed, and the database pool is closed so the WAL is checkpointed. If any startup step fails, the error is logged and the app exits instead of running in a half-initialized state.
 
+### Installer
+
+Tauri builds a per-user NSIS installer. `installer/hooks.nsh` adds one step to the uninstaller: before any file is deleted, it runs `monarch-desktop.exe --monarch-remove-hooks`. That mode starts no window, tray or database. It removes Monarch's hooks from Claude Code's user settings and from Antigravity's global file and remembered workspaces, using the same code as the switches in Settings. If a file cannot be changed, the others are still cleaned up and the uninstaller shows a message.
+
+The step is skipped when Monarch is only being replaced, so integrations stay on: automatic updates pass `/UPDATE`, and a newer setup runs the old uninstaller in place, from the install folder. There is no MSI installer, because this step exists only for NSIS.
+
 ### Event model (`crates/monarch-events`, `packages/event-schema`)
 
 One provider-independent `AgentEvent` shape, defined in Rust and TypeScript. See [EVENT_SCHEMA.md](EVENT_SCHEMA.md).

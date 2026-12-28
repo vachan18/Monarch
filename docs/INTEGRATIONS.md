@@ -107,7 +107,7 @@ Buffered events are delivered by the next hook that reaches Monarch, and by the 
 ### Requirements and limitations
 
 - Requires a Claude Code version that supports exec-form command hooks (`args`) and `async` hooks. Verified with Claude Code 2.1.283.
-- Hooks point at the Monarch executable's current path. If Monarch is moved or reinstalled elsewhere, Settings shows **Needs attention**; use **Repair hooks**. Turn the integration off before uninstalling Monarch, otherwise Claude Code reports a failing hook.
+- Hooks point at the Monarch executable's current path. If Monarch is moved or reinstalled elsewhere, Settings shows **Needs attention**; use **Repair hooks**. Uninstalling Monarch removes the hooks (see [ARCHITECTURE.md](ARCHITECTURE.md#installer)).
 - Hooks in project or managed settings, and `disableAllHooks`, are under the user's or organization's control; Monarch only reports `disableAllHooks` from the user settings file.
 - Claude Code does not expose progress, so Monarch shows none.
 
@@ -198,7 +198,7 @@ The same as for Claude Code, in `%APPDATA%\com.monarch.desktop\connectors\antigr
 
 - Requires an Antigravity version that supports `hooks.json` command hooks with the documented input (`conversationId`, `hookEventName`, `toolCall.id`, …). The global path, the hook schema and the Windows `cmd.exe` behaviour were checked against the Antigravity installation on the development machine (`agy.exe`, December 2026) and the official `data-agent-kit-plugin` hook configuration.
 - The test fixtures are modeled on the documented payload and the field names found in the Antigravity binary; they were not captured from a live Antigravity session. Monarch has not yet been run as a hook from inside Antigravity itself.
-- Hooks point at the Monarch executable's current path. If Monarch moves, Settings shows **Needs attention**; use **Repair**. Turn the integration off (and remove workspace hooks) before uninstalling Monarch.
+- Hooks point at the Monarch executable's current path. If Monarch moves, Settings shows **Needs attention**; use **Repair**. Uninstalling Monarch removes the global and workspace hooks (see [ARCHITECTURE.md](ARCHITECTURE.md#installer)).
 - Global and workspace hooks for the same workspace can duplicate non-tool events (see above).
 - Antigravity's documentation does not state how a failing `PreToolUse` hook is treated. Monarch's hook always answers `allow` and exits 0, so this only matters if the executable cannot be started at all.
 
