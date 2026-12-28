@@ -117,7 +117,11 @@ pub(crate) struct ProcessorConfig {
     pub submit_timeout: Duration,
     pub inactivity_timeout: Duration,
     pub sweep_interval: Duration,
+    pub history_retention: Duration,
 }
+
+/// How often old history is deleted while Monarch keeps running.
+const CLEANUP_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
 pub(crate) struct Processor {
     db: Database,
@@ -125,6 +129,7 @@ pub(crate) struct Processor {
     queue: mpsc::Receiver<Submission>,
     inactivity_timeout: Duration,
     sweep_interval: Duration,
+    history_retention: Duration,
 }
 
 pub(crate) fn channel(
@@ -144,6 +149,7 @@ pub(crate) fn channel(
         queue: receiver,
         inactivity_timeout: config.inactivity_timeout,
         sweep_interval: config.sweep_interval,
+        history_retention: config.history_retention,
     };
     (handle, processor)
 }
@@ -170,6 +176,9 @@ impl Processor {
         let mut sweep = tokio::time::interval(self.sweep_interval);
         sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         sweep.tick().await; // The first tick completes immediately.
+        // Here the immediate first tick is wanted: it cleans up at startup.
+        let mut cleanup = tokio::time::interval(CLEANUP_INTERVAL);
+        cleanup.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             tokio::select! {
                 () = shutdown.cancelled() => break,
@@ -178,6 +187,7 @@ impl Processor {
                     None => break,
                 },
                 _ = sweep.tick() => self.sweep().await,
+                _ = cleanup.tick() => self.delete_old_history().await,
             }
         }
         self.queue.close();
@@ -262,6 +272,19 @@ impl Processor {
                 tracing::error!(%error, agent = event.agent.as_str(), "could not store event");
                 Err(SubmitError::Storage)
             }
+        }
+    }
+
+    async fn delete_old_history(&self) {
+        let retention_ms = i64::try_from(self.history_retention.as_millis()).unwrap_or(i64::MAX);
+        match self
+            .db
+            .prune_history(now_ms().saturating_sub(retention_ms))
+            .await
+        {
+            Ok(0) => {}
+            Ok(events) => tracing::info!(events, "deleted old history"),
+            Err(error) => tracing::warn!(%error, "could not delete old history"),
         }
     }
 

@@ -94,7 +94,7 @@ Startup sequence (`lib.rs`):
 
 1. Resolve the per-user app data directory (`%APPDATA%\com.monarch.desktop`).
 2. Read configuration from environment variables (`config.rs`, documented in `.env.example`).
-3. Initialize logging (`tracing`, filter from `MONARCH_LOG`).
+3. Initialize logging (`logging.rs`: `tracing`, filter from `MONARCH_LOG`) to the console and to `monarch.log` in `%LOCALAPPDATA%\com.monarch.desktop\logs` (`logs` inside `MONARCH_DATA_DIR` when that is set). At 2 MB the file becomes `monarch.old.log`, replacing the previous one. Panics are logged too. The logs are not in the data directory, because creating it early would stop the move of data from the previous app name.
 4. Create the data directory and open the database. Pending migrations are applied.
 5. Register the `Database` handle as Tauri managed state.
 6. Load desktop settings and start the debounced settings writer.
@@ -126,6 +126,7 @@ Receives events from local adapters, maintains sessions and projects, persists e
 - **Pipeline** (`processor.rs`): the handler validates, then `try_send`s to a bounded queue (1024; full → HTTP 503). One processor task normalizes (`normalize.rs`), and in one `BEGIN IMMEDIATE` transaction checks for a duplicate `(agent, eventId)`, upserts the project, applies the session state machine (`session.rs`, pure) and stores the event. After commit it publishes an `EngineUpdate` on the bus and answers the request. The same task runs the inactivity sweep, so all writes are ordered.
 - **Bus** (`bus.rs`): bounded `tokio::broadcast`. Subscribers never slow ingestion; a lagging WebSocket client is resynchronized from the database. Future AI summaries and notifications subscribe here.
 - **WebSocket**: each client subscribes before reading a snapshot from SQLite, then streams live updates, skipping any already in the snapshot. Reconnecting clients pass `since=<seq>` and receive exactly the missed events (up to 500), otherwise a reset snapshot. At most 16 clients; slow readers are disconnected after 5 s.
+- **History cleanup**: at startup and once a day, the processor task deletes activity older than 92 days (`prune_history`): events with their notifications, then sessions and projects without newer activity. Analytics and daily summaries reach back 90 local days. The newest event always stays, so `seq` values are never reused. SQLite reuses the freed space; the file does not shrink.
 - **Recovery**: on start, sessions left `detected`/`starting`/`running`/`waiting_for_input` by the previous run become `disconnected`.
 
 ### Storage (`crates/monarch-storage`)
