@@ -54,7 +54,7 @@ tokio-util = { version = "0.7", default-features = false }
 # Test-only clients for the event engine.
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 reqwest = { version = "0.13", default-features = false }
-tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
