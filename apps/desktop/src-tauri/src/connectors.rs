@@ -287,7 +287,7 @@ impl AntigravityConnector {
                 }
                 return Err(error.into());
             }
-            tracing::info!(hooks = %path.display(), "added Antigravity workspace hooks");
+            tracing::info!("added Antigravity workspace hooks");
             Ok(())
         })
         .await
@@ -313,7 +313,7 @@ impl AntigravityConnector {
                 antigravity_install::uninstall(&antigravity_install::workspace_hooks_path(&known))?;
             }
             workspaces::remove(&this.connector_dir, &known)?;
-            tracing::info!(workspace = %known.display(), "removed Antigravity workspace hooks");
+            tracing::info!("removed Antigravity workspace hooks");
             Ok(())
         })
         .await

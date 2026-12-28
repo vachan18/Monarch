@@ -246,6 +246,44 @@ impl Database {
         let rows = query.fetch_all(&self.pool).await?;
         rows.iter().map(session_from_row).collect()
     }
+
+    /// Deletes activity from before `before_ms`: events (with their notifications), then
+    /// sessions and projects that have no newer activity. Returns the number of deleted events.
+    ///
+    /// The newest event always stays: `seq` is the row id, and SQLite would hand out used ids
+    /// again if the highest one were deleted, which breaks replay for connected clients.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StorageError::Query`] if a query fails; nothing is deleted then.
+    pub async fn prune_history(&self, before_ms: i64) -> Result<u64, StorageError> {
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let events = sqlx::query(
+            "DELETE FROM events \
+             WHERE occurred_at_ms < ? AND id < (SELECT MAX(id) FROM events)",
+        )
+        .bind(before_ms)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        sqlx::query(
+            "DELETE FROM sessions WHERE last_event_at_ms < ? AND NOT EXISTS \
+             (SELECT 1 FROM events WHERE events.agent = sessions.agent \
+             AND events.session_id = sessions.session_id)",
+        )
+        .bind(before_ms)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "DELETE FROM projects WHERE last_activity_at_ms < ? AND NOT EXISTS \
+             (SELECT 1 FROM sessions WHERE sessions.project_id = projects.id)",
+        )
+        .bind(before_ms)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(events)
+    }
 }
 
 impl WriteTx {
@@ -622,6 +660,67 @@ mod tests {
                 .expect("sweep")
                 .is_empty()
         );
+    }
+
+    /// Stores one event at `at_ms` in its own project; the session's last activity is `last_ms`.
+    async fn store_activity(db: &Database, session_id: &str, at_ms: i64, last_ms: i64) {
+        let mut tx = db.begin_write().await.expect("begin");
+        let project = tx
+            .upsert_project(session_id, session_id, session_id, last_ms)
+            .await
+            .expect("project");
+        let mut record = session(session_id, SessionState::Completed, last_ms);
+        record.project_id = Some(project.id);
+        tx.save_session(&record).await.expect("save");
+        let mut new = event(&format!("{session_id}-{at_ms}"), session_id);
+        new.occurred_at_ms = at_ms;
+        tx.insert_event(new).await.expect("insert");
+        tx.commit().await.expect("commit");
+    }
+
+    async fn remaining(db: &Database) -> (Vec<String>, Vec<String>, Vec<String>) {
+        let events = db.events_after(0, 100).await.expect("events");
+        let sessions = db.recent_sessions(100).await.expect("sessions");
+        let projects = db.recent_projects(100).await.expect("projects");
+        (
+            events.into_iter().map(|e| e.event_id).collect(),
+            sessions.into_iter().map(|s| s.session_id).collect(),
+            projects.into_iter().map(|p| p.name).collect(),
+        )
+    }
+
+    #[tokio::test]
+    async fn prune_history_deletes_only_activity_before_the_cutoff() {
+        let db = Database::open_in_memory().await.expect("open");
+        store_activity(&db, "old", 10, 10).await;
+        // A session that started before the cutoff but is still active after it.
+        store_activity(&db, "long", 20, 20).await;
+        store_activity(&db, "long", 100, 100).await;
+        store_activity(&db, "new", 200, 200).await;
+
+        assert_eq!(db.prune_history(100).await.expect("prune"), 2);
+
+        let (events, sessions, projects) = remaining(&db).await;
+        assert_eq!(events, ["long-100", "new-200"]);
+        assert_eq!(sessions, ["new", "long"]);
+        assert_eq!(projects, ["new", "long"]);
+        assert_eq!(db.prune_history(100).await.expect("prune"), 0);
+    }
+
+    #[tokio::test]
+    async fn prune_history_never_reuses_event_seqs() {
+        let db = Database::open_in_memory().await.expect("open");
+        store_activity(&db, "a", 10, 10).await;
+        store_activity(&db, "b", 20, 20).await;
+        let latest = db.latest_event_seq().await.expect("seq");
+
+        assert_eq!(db.prune_history(1_000).await.expect("prune"), 1);
+
+        let (events, sessions, projects) = remaining(&db).await;
+        assert_eq!(events, ["b-20"], "the newest event stays");
+        assert_eq!((sessions, projects), (vec!["b".into()], vec!["b".into()]));
+        store_activity(&db, "c", 2_000, 2_000).await;
+        assert!(db.latest_event_seq().await.expect("seq") > latest);
     }
 
     #[tokio::test]
