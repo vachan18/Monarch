@@ -72,6 +72,8 @@ pub struct EngineConfig {
     pub inactivity_timeout: Duration,
     /// How often the inactivity check runs.
     pub sweep_interval: Duration,
+    /// Activity older than this is deleted at startup and once a day.
+    pub history_retention: Duration,
 }
 
 impl Default for EngineConfig {
@@ -91,6 +93,9 @@ impl Default for EngineConfig {
             submit_timeout: Duration::from_secs(5),
             inactivity_timeout: Duration::from_secs(30 * 60),
             sweep_interval: Duration::from_secs(60),
+            // Analytics and daily summaries reach back 90 local days. The longest, "90 days
+            // ago", starts up to 91 days back, plus an hour when daylight saving time changes.
+            history_retention: Duration::from_secs(92 * 24 * 60 * 60),
         }
     }
 }
@@ -149,6 +154,7 @@ impl EventEngine {
                 submit_timeout: config.submit_timeout,
                 inactivity_timeout: config.inactivity_timeout,
                 sweep_interval: config.sweep_interval,
+                history_retention: config.history_retention,
             },
         );
         processor.recover().await?;

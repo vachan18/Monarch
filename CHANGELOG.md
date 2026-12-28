@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Automatic history cleanup: activity older than 92 days (events and their notifications, and sessions and projects with nothing newer) is deleted at startup and once a day, so the database no longer grows forever. Analytics and AI Insights reach back 90 days, so nothing they can show is removed.
+- Log file: Monarch saves diagnostic messages, startup failures and crashes to `%LOCALAPPDATA%\com.monarch.desktop\logs\monarch.log`, limited to 2 MB plus one previous file. Workspace paths are no longer included in log messages.
+
 - Floating widget, motion and interaction polish (Phase 8.5.4):
   - **Widget:** the Monarch mark with a mode badge (working, waiting, offline, error), one indicator per agent (described for screen readers), and the current status line when compact. Expanded (320×380, was 320×280): an agent status strip, the request for input with the agent, project, reason and an **Open session** action, a recent failure (last 15 minutes) when nothing is waiting, active sessions that each open their session, the latest event and dashboard access. When several agents wait, the one waiting longest is shown first, with a count of the others. Everything comes from the same live activity stream. The widget never answers the agent.
   - `show_dashboard` takes an optional session key. The backend validates it and sends it to the dashboard window only, which opens that session.
@@ -48,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude Code integration (Phase 3, `monarch-claude-code` crate): official lifecycle hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `Stop`, `StopFailure`, `TaskCompleted`, `SessionEnd`) mapped to normalized events with session and project correlation; secret redaction of summaries; delivery to the local event service with a bounded on-disk buffer while Monarch is unavailable, drained by later hooks and at app start. Monarch's executable handles the hook (`--monarch-claude-code-hook`) as an `async` exec-form command, so it never blocks Claude Code or answers permission requests.
 - Settings → Claude Code card: turn the integration on/off, repair outdated hooks, and see health, last event, buffered events and the settings file. Monarch only adds or removes its own entries in `~/.claude/settings.json` (backup, atomic write, invalid files untouched). New commands `get_claude_code_status` and `set_claude_code_enabled` (dashboard window only).
 - `docs/INTEGRATIONS.md`.
+
+### Fixed
+
+- Monarch no longer keeps using CPU while a session is running or waiting but nothing new happens. The status dots pulsed endlessly, even with the dashboard hidden in the tray; they now pulse three times when a session becomes live or changes status, then rest.
 
 ### Changed
 

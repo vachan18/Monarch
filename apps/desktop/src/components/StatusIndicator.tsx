@@ -13,15 +13,20 @@ const DOT: Record<SessionStatus, string> = {
   disconnected: "bg-subtle",
 };
 
-/** Small status dot; animated only for live states. Decorative: pair with a text label. */
+/**
+ * Small status dot. Live states pulse a few times when they appear or change, then rest: an
+ * endless pulse keeps the GPU busy, even while the window is hidden in the tray. Decorative:
+ * pair with a text label.
+ */
 export function StatusDot({ status, className }: { status: SessionStatus; className?: string }) {
   const live = status === "running" || status === "waiting";
   return (
     <span aria-hidden="true" className={cn("relative inline-flex size-2 shrink-0", className)}>
       {live && (
         <span
+          key={status}
           className={cn(
-            "absolute inset-0 animate-ping rounded-full opacity-40 motion-reduce:hidden",
+            "absolute inset-0 animate-ping rounded-full opacity-40 [animation-iteration-count:3] motion-reduce:hidden",
             DOT[status],
           )}
           style={{ animationDuration: "2s" }}
