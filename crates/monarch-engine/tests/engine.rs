@@ -846,6 +846,30 @@ async fn inactive_sessions_become_disconnected() {
 }
 
 #[tokio::test]
+async fn old_history_is_deleted_at_startup() {
+    const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+    let mut h = Harness::start(test_config()).await;
+    for (id, days_ago) in [("expired", 93), ("in-range", 91), ("today", 0)] {
+        let mut old = event(id, id, "activity_started");
+        old["occurredAtMs"] = json!(now_ms() - days_ago * DAY_MS);
+        h.post_ok(&old).await;
+    }
+    h.stop().await;
+
+    let mut h = Harness::start_with(h.db.clone(), h.token.clone(), test_config()).await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let ids = loop {
+        let events = h.db.events_after(0, 10).await.expect("events");
+        if events.len() < 3 || tokio::time::Instant::now() > deadline {
+            break events.into_iter().map(|e| e.event_id).collect::<Vec<_>>();
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    };
+    assert_eq!(ids, ["in-range", "today"]);
+    h.stop().await;
+}
+
+#[tokio::test]
 async fn shutdown_closes_websocket_clients_and_stops_listening() {
     let mut h = Harness::start(test_config()).await;
     let addr = h.engine().local_addr();
