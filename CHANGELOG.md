@@ -52,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings → Claude Code card: turn the integration on/off, repair outdated hooks, and see health, last event, buffered events and the settings file. Monarch only adds or removes its own entries in `~/.claude/settings.json` (backup, atomic write, invalid files untouched). New commands `get_claude_code_status` and `set_claude_code_enabled` (dashboard window only).
 - `docs/INTEGRATIONS.md`.
 
+### Fixed
+
+- Monarch no longer keeps using CPU while a session is running or waiting but nothing new happens. The status dots pulsed endlessly, even with the dashboard hidden in the tray; they now pulse three times when a session becomes live or changes status, then rest.
+
 ### Changed
 
 - `DataSource` is push-based (`subscribe(signal, onUpdate)`) instead of a one-shot `load`.
