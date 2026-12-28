@@ -2,7 +2,7 @@ name: Windows Build
 
 # Staged approach:
 #   Stage 1 (default): build the frontend and the release desktop executable, validate it, upload it.
-#   Stage 2 (installers): also produce NSIS/MSI installers. Enable by setting the repository
+#   Stage 2 (installers): also produce the NSIS installer. Enable by setting the repository
 #   variable MONARCH_BUILD_INSTALLERS=true (Settings > Secrets and variables > Actions > Variables),
 #   or by ticking "Build installers" when running the workflow manually.
 # No code signing or release publishing happens here; that belongs in a future release workflow.
@@ -38,7 +38,7 @@ on:
   workflow_dispatch:
     inputs:
       installers:
-        description: "Build installers (NSIS/MSI)"
+        description: "Build the installer (NSIS)"
         type: boolean
         default: false
 
@@ -122,9 +122,9 @@ jobs:
         if: env.BUILD_INSTALLERS == 'true'
         run: |
           $bundle = Join-Path $env:GITHUB_WORKSPACE "target/release/bundle"
-          $installers = Get-ChildItem $bundle -Recurse -Include *.msi, *-setup.exe
+          $installers = Get-ChildItem $bundle -Recurse -Include *-setup.exe
           if (-not $installers) {
-            Write-Output "::error title=Missing installers::No .msi or NSIS setup .exe found under $bundle."
+            Write-Output "::error title=Missing installers::No NSIS setup .exe found under $bundle."
             exit 1
           }
           $installers | Format-Table Name, Length
@@ -142,8 +142,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monarch-desktop-windows-installers
-          path: |
-            target/release/bundle/msi/*.msi
-            target/release/bundle/nsis/*-setup.exe
+          path: target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 14
