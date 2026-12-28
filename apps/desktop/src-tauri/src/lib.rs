@@ -3,6 +3,7 @@ mod commands;
 mod config;
 mod connectors;
 mod insights;
+mod logging;
 mod notifications;
 mod placement;
 mod settings;
@@ -17,7 +18,6 @@ use monarch_engine::{EngineConfig, EngineError, EventEngine, TokenError, service
 use monarch_storage::{Database, StorageError};
 use tauri::async_runtime::JoinHandle;
 use tauri::{App, AppHandle, Manager, RunEvent};
-use tracing_subscriber::EnvFilter;
 
 use crate::commands::EventServiceEndpoint;
 use crate::config::{AppConfig, ConfigError};
@@ -194,7 +194,14 @@ fn setup(app: &mut App) -> Result<(), StartupError> {
         .app_data_dir()
         .map_err(StartupError::AppDataDir)?;
     let config = AppConfig::from_env(default_data_dir.clone())?;
-    init_logging(&config.log_filter);
+    // Not inside the default data directory: creating that before `migrate_legacy_data` would
+    // stop the move of data from the previous app name.
+    let log_dir = if config.data_dir == default_data_dir {
+        app.path().app_log_dir().ok()
+    } else {
+        Some(config.data_dir.join("logs"))
+    };
+    logging::init(&config.log_filter, log_dir.as_deref());
 
     config
         .migrate_legacy_data(&default_data_dir)
@@ -292,22 +299,6 @@ fn start_event_engine(
         });
     }
     Ok((engine, EventServiceEndpoint { port, token }))
-}
-
-/// Logs to stderr. Release builds on Windows have no console, so persistent log files are
-/// added together with diagnostics in a later phase.
-fn init_logging(filter: &str) {
-    let (env_filter, invalid_filter) = match EnvFilter::try_new(filter) {
-        Ok(env_filter) => (env_filter, None),
-        Err(error) => (EnvFilter::new("info"), Some(error)),
-    };
-    // `try_init` fails only if a subscriber is already installed, which is harmless.
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(env_filter)
-        .try_init();
-    if let Some(error) = invalid_filter {
-        tracing::warn!(%error, "invalid {} value; falling back to `info`", config::LOG_VAR);
-    }
 }
 
 #[cfg(test)]

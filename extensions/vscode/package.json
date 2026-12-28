@@ -183,7 +183,7 @@
   },
   "devDependencies": {
     "@monarch/event-schema": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.5",
     "@types/vscode": "~1.100.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
