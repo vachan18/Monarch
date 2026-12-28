@@ -107,7 +107,7 @@ Buffered events are delivered by the next hook that reaches Monarch, and by the 
 ### Requirements and limitations
 
 - Requires a Claude Code version that supports exec-form command hooks (`args`) and `async` hooks. Verified with Claude Code 2.1.283.
-- Hooks point at the Monarch executable's current path. If Monarch is moved or reinstalled elsewhere, Settings shows **Needs attention**; use **Repair hooks**. Turn the integration off before uninstalling Monarch, otherwise Claude Code reports a failing hook.
+- Hooks point at the Monarch executable's current path. If Monarch is moved or reinstalled elsewhere, Settings shows **Needs attention**; use **Repair hooks**. Uninstalling Monarch removes the hooks (see [ARCHITECTURE.md](ARCHITECTURE.md#installer)).
 - Hooks in project or managed settings, and `disableAllHooks`, are under the user's or organization's control; Monarch only reports `disableAllHooks` from the user settings file.
 - Claude Code does not expose progress, so Monarch shows none.
 
@@ -197,8 +197,8 @@ The same as for Claude Code, in `%APPDATA%\com.monarch.desktop\connectors\antigr
 ### Requirements and limitations
 
 - Requires an Antigravity version that supports `hooks.json` command hooks with the documented input (`conversationId`, `hookEventName`, `toolCall.id`, …). The global path, the hook schema and the Windows `cmd.exe` behaviour were checked against the Antigravity installation on the development machine (`agy.exe`, December 2026) and the official `data-agent-kit-plugin` hook configuration.
-- The test fixtures are modeled on the documented payload and the field names found in the Antigravity binary; they were not captured from a live Antigravity session. Monarch has not yet been run as a hook from inside Antigravity itself.
-- Hooks point at the Monarch executable's current path. If Monarch moves, Settings shows **Needs attention**; use **Repair**. Turn the integration off (and remove workspace hooks) before uninstalling Monarch.
+- The test fixtures are modeled on the documented payload and the field names found in the Antigravity binary; they were not captured from a live Antigravity session. A live check has been done with the Antigravity CLI only (see [Tests](#tests-1)); the App and IDE have not been checked yet.
+- Hooks point at the Monarch executable's current path. If Monarch moves, Settings shows **Needs attention**; use **Repair**. Uninstalling Monarch removes the global and workspace hooks (see [ARCHITECTURE.md](ARCHITECTURE.md#installer)).
 - Global and workspace hooks for the same workspace can duplicate non-tool events (see above).
 - Antigravity's documentation does not state how a failing `PreToolUse` hook is treated. Monarch's hook always answers `allow` and exits 0, so this only matters if the executable cannot be started at all.
 
@@ -207,6 +207,7 @@ The same as for Claude Code, in `%APPDATA%\com.monarch.desktop\connectors\antigr
 - Unit tests in each module of `crates/monarch-antigravity` (payload parsing incl. protobuf JSON variants, mapping, neutral responses, `hooks.json` install/repair/remove and quoting, workspace registry, health) and `crates/monarch-hook-runtime`.
 - `crates/monarch-antigravity/tests/hooks.rs`: 14 payload fixtures delivered to a real event engine over loopback HTTP: a full conversation with session state transitions, project attribution in a multi-root workspace, tool failures and stop errors, `PreToolUse`/`PostToolUse` correlation, de-duplication, concurrent conversations, and buffering while Monarch has not started, stops and restarts on another port. Private data planted in the fixtures is asserted to never reach Monarch.
 - Manual end-to-end check: the built executable run through `cmd.exe /d /s /c` with the generated command line (paths with spaces and parentheses) and fixture payloads on stdin: correct responses, exit code 0, events buffered without private data.
+- Manual live check (December 2026, Windows 11): the installed app with global hooks and one `agy.exe` 1.5.30 session in print mode that read a file. Session start, model calls, the file read and the stop were recorded in order, the session ended as completed, and the "Antigravity finished its task" notification and sound were delivered. Stop errors, canceled turns and workspace hooks were not part of this check.
 
 ## VS Code / GitHub Copilot
 

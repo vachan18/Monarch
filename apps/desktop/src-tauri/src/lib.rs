@@ -30,6 +30,12 @@ use crate::settings::SettingsStore;
 /// dashboard. Registered through `tauri-plugin-autostart`.
 const AUTOSTART_ARG: &str = "--autostart";
 
+/// First argument used by the uninstaller (`installer/hooks.nsh`): remove Monarch's hooks from
+/// the agents and exit, with a non-zero status if any could not be removed.
+pub const REMOVE_HOOKS_ARG: &str = "--monarch-remove-hooks";
+
+pub use connectors::disconnect_for_uninstall;
+
 #[derive(Debug, thiserror::Error)]
 enum StartupError {
     #[error("could not resolve the application data directory: {0}")]
